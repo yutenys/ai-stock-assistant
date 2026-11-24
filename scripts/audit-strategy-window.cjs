@@ -7,6 +7,8 @@ const {Transform} = require('node:stream');
 const {pipeline} = require('node:stream/promises');
 const {validDate,readLedgerEntriesInRange} = require('../lib/report-service');
 const {favoriteSummary} = require('../lib/daily-report');
+const {hydrateUserState} = require('../lib/user-state-store');
+const {evaluateFavoriteBatchPerformance} = require('../lib/favorite-batch-performance');
 const {evaluatePublishedEpisodes,mergeSavedReportCloses} = require('../lib/recommendation-outcomes');
 const {clock,isTradingDay} = require('../lib/trade-time');
 const {buildExperimentReplayInput} = require('../lib/strategy-experiments');
@@ -169,6 +171,7 @@ async function runAudit(options) {
     for (const file of ['data/user-state.json','cache/market-rotation-history.json','cache/market-overview.json'])
       await add(path.join(root,file));
     await add(path.join(root,'cache','quotes.json'),false);
+    await add(path.join(root,'data','user-favorite-evidence.json'),false);
     await add(path.join(root,'data','strategy-experiments','plan10-08v2.json'),false);
     const ledgerRoot = path.join(root,'data','recommendation-ledger');
     const daily = (await filesUnder(path.join(ledgerRoot,'daily'),'.jsonl')).filter(file => {
@@ -204,7 +207,8 @@ async function runAudit(options) {
       try { return parseFrozenJson(input); }
       catch (error) { invalid.push({file:key,reason:error.message}); return null; }
     };
-    const state = json('data/user-state.json') || {};
+    const state = hydrateUserState(json('data/user-state.json') || {},
+      json('data/user-favorite-evidence.json') || {}).state;
     const overviewFrozen = frozen.get('cache/market-overview.json');
     const rotationFrozen = frozen.get('cache/market-rotation-history.json');
     const overviewFile = overviewFrozen?.buffer ? json('cache/market-overview.json')
@@ -281,6 +285,9 @@ async function runAudit(options) {
         favoriteEntrySnapshot:stock.favoriteEntrySnapshot || null,
         modelVersion:stock.favoriteEntrySnapshot?.modelVersion || 'unknown',
         attribution:stock.favoriteEntrySnapshot?.sourceType || 'unknown',
+        referenceAdjustment:stock.favoriteEntrySnapshot?.adjustment || stock.favoriteEntrySnapshot?.quote?.adjustment || '',
+        favoriteEventId:stock.favoriteEntrySnapshot?.favoriteEventId || '',
+        planId:stock.favoriteEntrySnapshot?.planId || stock.planId || '',
         entryPermission:stock.entryPermission,riskReasons:stock.riskReasons || [],
         dataStatus:future ? 'added-after-cutoff' : bar || finalQuote ? 'observed' : 'missing'};
     }));
@@ -312,6 +319,7 @@ async function runAudit(options) {
       inputs:[...frozen.entries()].map(([file,value]) => ({file,bytes:value.bytes,sha256:value.sha256})).sort((a,b) => a.file.localeCompare(b.file)),
       replayInputFile,
       data:{favorites:favoriteSummary(favoriteRows),
+        favoriteBatchPerformance:evaluateFavoriteBatchPerformance(favoriteRows,merged.histories,{asOfDate:options.to}),
         removedFavoriteEvents:(state.removedFavoriteEvents || []).filter(row => Number.isFinite(Date.parse(row.removedAt || ''))
           && clock(row.removedAt).date >= options.from && clock(row.removedAt).date <= options.to),
         publishedOutcomes:outcomeSummary,

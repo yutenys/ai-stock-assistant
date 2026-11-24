@@ -3,7 +3,22 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const {evaluatePublishedEpisodes,mergeSavedReportCloses,assessForwardValidation} = require('../lib/recommendation-outcomes');
+const {evaluatePublishedEpisodes,mergeSavedReportCloses,assessForwardValidation,
+  summarizePublishedDecisionFunnel} = require('../lib/recommendation-outcomes');
+
+test('触发漏斗区分无事件、证据不合格及已过期计划', () => {
+  const rows = [
+    {rawTriggerSeen:true,triggerEvents:[],execution:{status:'unverified'}},
+    {triggerEvents:[],terminalState:'expired',execution:{status:'unfilled'}},
+    {triggerEvents:[],execution:{status:'unverified'}},
+    {rawTriggerSeen:true,triggerEvents:[{id:'ok'}],execution:{status:'executable',verified:true}}
+  ];
+  const funnel = summarizePublishedDecisionFunnel(rows,{});
+  assert.equal(funnel.invalidTriggerEvidence,1);
+  assert.equal(funnel.expiredWithoutTrigger,1);
+  assert.equal(funnel.pendingWithoutTrigger,1);
+  assert.equal(funnel.verifiedTriggers,1);
+});
 const {readLedgerEntriesForDate} = require('../lib/report-service');
 const {nextTradingDay} = require('../lib/trade-time');
 

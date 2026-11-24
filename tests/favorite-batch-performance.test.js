@@ -4,6 +4,17 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {evaluateFavoriteBatchPerformance} = require('../lib/favorite-batch-performance');
 
+test('缺前一市场交易日或复权不同时不能计算今日收益',()=>{
+  for (const prior of [{date:'2026-11-09',close:10,isFinal:true,adjustment:'none'},
+    {date:'2026-11-10',close:10,isFinal:true,adjustment:'qfq'}]) {
+    const result=evaluateFavoriteBatchPerformance([{code:'600001',addedAt:'2026-11-09T02:00:00Z',
+      referencePrice:10,referenceAdjustment:'none'}],new Map([['600001',{adjustment:'none',bars:[prior,
+      {date:'2026-11-11',close:11,isFinal:true,adjustment:'none'}]}]]),{asOfDate:'2026-11-11'});
+    assert.equal(result.episodes[0].current.todayChangePct,null);
+    assert.equal(result.episodes[0].current.returnPct,10);
+  }
+});
+
 function history(code, rows) {
   return [code,{source:'fixture',adjustment:'none',bars:rows.map(([date,close])=>({date,close,isFinal:true,adjustment:'none'}))}];
 }

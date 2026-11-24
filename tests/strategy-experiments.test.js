@@ -111,6 +111,24 @@ test('每周质量回放有独立基线且未达到前瞻样本时保持 pending
   assert.equal(output.variants.find(row=>row.id==='S4').validation.B.status,'pending');
 });
 
+test('R1 replays frozen decisions separately and remains pending before 40 new sessions', () => {
+  const day = '2026-11-25';
+  const item = signal('600001',{tradeDate:day,cutoffAt:at(day),
+    triggerEvent:{...signal().triggerEvent,occurredAt:`${day}T14:55:00+08:00`},
+    analysis:{tradePlan:{...signal().analysis.tradePlan,frozenAt:`${day}T09:00:00+08:00`,
+      entryExpiryDate:'2026-11-30'}}});
+  item.shadowExperiments = [{id:'R1',version:'market-diffusion-20261124-v1',status:'fail',
+    reasons:['B-observe-first-acceleration']}];
+  const output = replay([item],[],{asOfDate:day});
+  const base = output.variants.find(row=>row.id==='diffusionBaseline');
+  const r1 = output.variants.find(row=>row.id==='R1');
+  assert.equal(r1.baselineId,base.id);
+  assert.equal(r1.records[0].reason,'B-observe-first-acceleration');
+  assert.equal(r1.validation.B.newTradingDays,1);
+  assert.equal(r1.validation.B.status,'pending');
+  assert.equal(r1.promotionAllowed,false);
+});
+
 test('manifest is deeply frozen, deterministic and rejects implicit transaction assumptions', () => {
   assert.equal(typeof api.createStrategyExperimentManifest,'function');
   const first = manifest();

@@ -12,12 +12,19 @@ function sector(overrides = {}) {
 }
 function quotes() {
   return ['600001','600002','600003','600004'].map((code,index) => ({code,tradeDate:day,
-    amount:400-index*100,changePct:index === 3 ? -1 : 1}));
+    fetchedAt:at,amount:400-index*100,changePct:index === 3 ? -1 : 1}));
 }
 function calculate(row, prior = [], cutoffAt = later) {
   return buildThemeRegimes({sectors:[row],quotes:quotes(),limits:{upCodes:['600001'],ladderStatus:'partial'},
     previous:prior,tradeDate:day,cutoffAt})[0];
 }
+
+test('future or undated member quotes cannot confirm sector diffusion', () => {
+  const future=quotes().map(row=>({...row,fetchedAt:'2026-10-09T11:00:00+08:00'}));
+  const result=buildThemeRegimes({sectors:[sector()],quotes:future,tradeDate:day,cutoffAt:later})[0];
+  assert.equal(result.breadth.status,'unknown');
+  assert.equal(result.breadth.exTop3UpRatio,null);
+});
 
 test('same source, members and increasing source time yield real direction; negative flow never uses positive drawdown', () => {
   const first = calculate(sector({mainNetInflow:-20}));

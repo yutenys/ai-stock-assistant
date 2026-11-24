@@ -40,6 +40,23 @@ test('audit rejects invalid dates, inverted windows and unknown flags', () => {
   assert.equal(parseArgs(['--from','2026-09-30','--to','2026-10-08','--root','.']).from,'2026-09-30');
 });
 
+test('轻量收藏审计恢复分离证据并分别输出60和120交易日窗口',async t=>{
+  const {root,write}=fixture(t);
+  const snapshot={sourceType:'recommendation',adjustment:'none',favoriteEventId:'event',modelVersion:'v1'};
+  write('data/user-favorite-evidence.json',{ref:snapshot});
+  write('data/user-state.json',{labels:[{name:'全部保留',stocks:[{code:'600001',favoriteBasePrice:10,
+    favoriteAddedAt:'2026-11-13T02:00:00+08:00',favoriteEntrySnapshotRef:'ref'}]}]});
+  write('data/market-history/60/600001.json',{code:'600001',adjustment:'none',bars:[
+    {date:'2026-11-16',close:11,isFinal:true,adjustment:'none'}]});
+  const {audit}=require('../scripts/audit-favorite-cohorts.cjs');
+  const result=await audit(root,'2026-11-16');
+  assert.deepEqual(result.windows,{'60':'2026-08-17','120':'2026-05-22'});
+  assert.equal(result.sources.algorithm.observed,1);
+  assert.equal(result.horizons[1].averageReturnPct,10);
+  assert.equal(JSON.parse(fs.readFileSync(result.output)).all.counts.rawFavorites,1);
+  await assert.rejects(audit(root,'2026-02-30'));
+});
+
 test('frozen JSON uses hashed bytes after source replacement', async t => {
   const {root,write} = fixture(t);
   const {freezeFile,parseFrozenJson} = api();

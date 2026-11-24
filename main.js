@@ -31,6 +31,7 @@ const {evaluateThemeEntry} = require('./lib/theme-entry');
 const {evaluateThemeFirstBoard} = require('./lib/theme-first-board');
 const {buildThemeRegimes} = require('./lib/theme-regime');
 const {createThemeShadowManifest,evaluateThemeShadowExperiments} = require('./lib/theme-shadow-experiments');
+const {evaluateMarketDiffusionShadow} = require('./lib/market-diffusion-shadow');
 const {createStrategyExperimentManifest,createWeeklyQualityManifest,evaluateWeeklyQualityShadow,
   evaluateStrategyExperiments,replayStrategyExperiments,buildExperimentReplayInput} = require('./lib/strategy-experiments');
 const {evaluatePublishedEpisodes,mergeSavedReportCloses,assessForwardValidation} = require('./lib/recommendation-outcomes');
@@ -2813,11 +2814,14 @@ async function attachEntryPlanLifecycle(result) {
         marketRegime:{...result.marketRegime,tradeDate:result.tradeDate,observedAt:result.quoteObservedAt},
         sector:sector ? {...sector,tradeDate:sector.capitalTradeDate,observedAt:sector.capitalObservedAt,
           stale:sector.capitalStale,estimated:sector.capitalEstimated} : null}));
+      planned.shadowExperiments.push(evaluateMarketDiffusionShadow({...planned,track},{
+        tradeDate:result.tradeDate,cutoffAt:decisionAt,observedAt:result.quoteObservedAt,
+        breadth:result.breadth,sectors:result.sectors}));
       planned.shadowDecisionInput = {code:item.code,track,signalId:`${planState.planId}:${planState.revision}`,
         tradeDate:result.tradeDate,cutoffAt:decisionAt,
         entryPermission:formalPermission,entryAssessment:{allowed:item.entryAssessment?.allowed},planState,
         decisionEvent:planState.decisionEvent,themes:resolveStockRotationProfiles(item,result.sectors).map(row=>row.name),
-        shadowExperiments:planned.shadowExperiments.filter(row=>['H5','H6','H7','Q1','Q2','Q3','S1','S2','S3','S4'].includes(row.id)),
+        shadowExperiments:planned.shadowExperiments.filter(row=>['H5','H6','H7','Q1','Q2','Q3','S1','S2','S3','S4','R1'].includes(row.id)),
         intradayPlanState:planned.intradayPlanState ? {
           planId:planned.intradayPlanState.planId,state:planned.intradayPlanState.state,
           currentPermission:planned.intradayPlanState.currentPermission,
@@ -9581,6 +9585,8 @@ async function localPublishedOutcomes(asOfDate) {
   const store = new StockHistoryStore(path.join(dataRootPath(), 'data', 'market-history'));
   const histories = await settleWithConcurrency(codes, 12, code => store.read(code));
   const byCode = new Map(codes.map((code, index) => [code, histories[index].status === 'fulfilled' ? histories[index].value : null]));
+  if (!isMainThread && parentPort) parentPort.postMessage({phase:'favorites',
+    favoriteBatchPerformance:evaluateFavoriteBatchPerformance(favoriteRows,byCode,{asOfDate})});
   const historyRefresh = await refreshPublishedHistories(codes,byCode,store,asOfDate);
   stage('historyRefresh');
   const reportStore = dailyReportStore();
@@ -9589,8 +9595,9 @@ async function localPublishedOutcomes(asOfDate) {
   const {histories:observedHistories,added:savedCloseCount} = mergeSavedReportCloses(byCode,
     savedReports.filter(row => row.status === 'fulfilled').map(row => row.value?.report).filter(Boolean),{asOfDate});
   stage('savedReports');
-  const evaluation = evaluatePublishedEpisodes(entries, observedHistories, {asOfDate});
   const favoriteBatchPerformance=evaluateFavoriteBatchPerformance(favoriteRows,observedHistories,{asOfDate});
+  if (!isMainThread && parentPort) parentPort.postMessage({phase:'favorites',favoriteBatchPerformance});
+  const evaluation = evaluatePublishedEpisodes(entries, observedHistories, {asOfDate});
   evaluation.duplicateBatches += duplicateBatches;
   evaluation.decisionFunnel.scope = '最近100个账本日期';
   stage('episodeEvaluation');
@@ -9699,6 +9706,10 @@ function publishedOutcomesOffThread(asOfDate, fallbackFunnel = null) {
       finish(partial ? null : error,partialFailure(error));
     },180000);
     worker.on('message',message => {
+      if (message.phase === 'favorites') {
+        partial={...(partial || {}),favoriteBatchPerformance:message.favoriteBatchPerformance};
+        return;
+      }
       if (message.phase === 'progress') {
         stageMs[message.stage] = message.elapsedMs;
         return;
