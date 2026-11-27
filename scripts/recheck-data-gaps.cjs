@@ -11,9 +11,9 @@ async function main(){
   const store=new StockHistoryStore(path.join(root,'market-history'));
   const daily=await pool(audit.daily.filter(x=>!x.recentWindowComplete),async item=>{
     const code=item.code,symbol=(code.startsWith('6')?'sh':/^[489]/.test(code)?'bj':'sz')+code;
-    let source='https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param='+symbol+',day,,,320,qfq';
+    let source='https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param='+symbol+',day,,,320,';
     const data=(await json(source)).data?.[symbol];
-    let rows=data?.qfqday||data?.day||[],provider='腾讯补采日线',adjustment=data?.qfqday?'qfq':'none';
+    let rows=data?.day||data?.qfqday||[],provider='腾讯补采日线',adjustment=data?.day?'none':data?.qfqday?'qfq':'none';
     if(item.missing.some(d=>!rows.some(r=>r[0]===d))){
       const url='https://quotes.sina.cn/cn/api/jsonp_v2.php/var%20history=/CN_MarketDataService.getKLineData?symbol='+symbol+'&scale=240&ma=no&datalen=320';
       const response=await fetch(url,{signal:AbortSignal.timeout(10000)});

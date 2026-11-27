@@ -432,6 +432,46 @@ test('推荐卡片优先使用统一评分快照并明确周期待确认',()=>{
   const triggered=context.recommendationCardHtml({code:'600001',name:'测试',price:10,
     intradayStructure:{state:'retest-confirmed'},intradayPlanState:{currentPermission:'allowed'}});
   assert.match(triggered,/60分影子触发/);
+  const keHtml=context.recommendationCardHtml({code:'688981',name:'中芯国际',price:90,holdingPeriod:'中期',
+    holdingProfile:{primary:'中期',profiles:[
+      {label:'短期',score:68,rating:'蓄势观察'},
+      {label:'中期',score:79,rating:'适宜波段'},
+      {label:'长期',score:72,rating:'价值观察（最新期）'}
+    ]}});
+  assert.match(keHtml,/board-ke[^>]*>科</);
+  assert.match(keHtml,/三维周期：短期·蓄势观察\(68\) ｜ 中期·适宜波段\(79\) ｜ 长期·价值观察（最新期）\(72\)/);
+  const chuangHtml=context.recommendationCardHtml({code:'300750',name:'宁德时代',price:220,holdingPeriod:'长期'});
+  assert.match(chuangHtml,/board-chuang[^>]*>创</);
+  assert.doesNotMatch(html,/board-badge/);
+});
+
+test('科创板与创业板标记、收藏周期冻结与短线超期预警准确生效',()=>{
+  const context=harness(['stockBoardBadgeHtml','stockHoldingPeriod','isShortHorizonOverdue'],{formatPct:v=>`${v.toFixed(2)}%`});
+  assert.match(context.stockBoardBadgeHtml('688041'),/board-ke[^>]*>科</);
+  assert.match(context.stockBoardBadgeHtml('689009'),/board-ke[^>]*>科</);
+  assert.match(context.stockBoardBadgeHtml('300059'),/board-chuang[^>]*>创</);
+  assert.match(context.stockBoardBadgeHtml('301269'),/board-chuang[^>]*>创</);
+  assert.equal(context.stockBoardBadgeHtml('600519'),'');
+  assert.equal(context.stockBoardBadgeHtml('000001'),'');
+  // 已收藏股票保留入池冻结周期，不被后续动态分析静默篡改
+  const frozenPeriod=context.stockHoldingPeriod(
+    {code:'300059',favoriteAddedAt:'2026-11-18T06:30:00.000Z',holdingPeriod:'短期'},
+    {analysis:{holdingPeriod:'中期'}}
+  );
+  assert.equal(frozenPeriod,'短期');
+  // 短线收藏满4个工作日且亏损超1%触发短线超期预警
+  const overdue=context.isShortHorizonOverdue(
+    {code:'300059',favoriteAddedAt:'2026-11-18T06:30:00.000Z',price:9.5},
+    '短期', -4.5, null, Date.parse('2026-11-26T07:00:00.000Z')
+  );
+  assert.equal(overdue.overdue,true);
+  assert.match(overdue.reason,/T\+3/);
+  // 中期收藏不触发短线超期
+  const swingNotOverdue=context.isShortHorizonOverdue(
+    {code:'300059',favoriteAddedAt:'2026-11-18T06:30:00.000Z',price:9.5},
+    '中期', -4.5, null, Date.parse('2026-11-26T07:00:00.000Z')
+  );
+  assert.equal(swingNotOverdue.overdue,false);
 });
 
 test('新版模拟交易不再静默截断500条历史记录',()=>{
@@ -478,4 +518,76 @@ test('标签状态在盘中越过突破位时不能显示已突破',()=>{
     observationPhase:{phase:'intraday',label:'盘中快照'}
   }}]])});
   assert.equal(context.updateStatusByQuote({code:'600001',price:10.5}),'盘中突破，等待收盘确认');
+});
+
+
+test('模拟交易支持科创板200股起1股递增、零股全卖与旧持仓解锁',()=>{
+  const portfolio=[{code:'600001',name:'旧仓测试',quantity:100,costPrice:10,realizedPnl:0}];
+  const simulatedTrades=[];
+  const stocks=[
+    {code:'600001',name:'旧仓测试',price:11},
+    {code:'688981',name:'中芯国际',price:90},
+    {code:'689009',name:'九号公司',price:45}
+  ];
+  const context=harness(['executeSimulatedTrade','portfolioPosition'],{
+    portfolio,simulatedTrades,labels:[],
+    findStockByCode:code=>stocks.find(s=>s.code===code)||null,
+    document:{querySelector:()=>null},nowText:()=>'',money:String
+  });
+  assert.equal(context.executeSimulatedTrade('600001','sell',{price:11,quantity:100,quiet:true,render:false}),true);
+  assert.equal(context.portfolioPosition('600001').quantity,0);
+  assert.equal(context.executeSimulatedTrade('688981','buy',{price:90,amount:15000,quiet:true,render:false}),false);
+  assert.equal(context.executeSimulatedTrade('688981','buy',{price:90,amount:20000,quiet:true,render:false}),true);
+  assert.equal(context.portfolioPosition('688981').quantity,222);
+  portfolio.push({code:'689009',name:'九号公司',quantity:150,costPrice:40,realizedPnl:0,buyLocks:[]});
+  assert.equal(context.executeSimulatedTrade('689009','sell',{price:45,quantity:150,quiet:true,render:false}),true);
+  assert.equal(context.portfolioPosition('689009').quantity,0);
+});
+
+test('资金合并刷新收藏索引与持仓快照，取消勾选标签记录移除审计',()=>{
+  const stock={code:'300750',name:'宁德时代',price:220,tradeDate:'2026-11-26',favoriteAddedAt:'2026-11-20T02:00:00.000Z',
+    favoriteBasePrice:200,favoriteEntrySnapshot:{favoriteEventId:'fav-300750-1',sourceType:'market',modelVersion:'v1'}};
+  const context=harness([
+    'favoriteIndexes','portfolioStock','mergeFundFlow','findStockByCode','recordRemovedFavorite','saveStockLabels'
+  ],{
+    stocks:[],
+    labels:[{name:'成长池',stocks:[{...stock}]}],
+    portfolio:[{code:'300750',name:'宁德时代',quantity:200,costPrice:205,lastPrice:220,stock:{...stock}}],
+    removedFavoriteEvents:[],
+    stockLabelEditCode:'300750',
+    activeLabel:'成长池',
+    saveState:Object.assign(()=>{},{revision:1}),
+    closeStockLabelPanel:()=>{},
+    renderStocks:()=>{},
+    labelStockSnapshot:(a,b)=>({...b,...a}),
+    document:{
+      querySelectorAll:()=>[],
+      getElementById:id=>id==='newStockLabelName'?{value:''}:null
+    },
+    $:id=>id==='newStockLabelName'?{value:''}:null
+  });
+  assert.equal(context.favoriteIndexes().byCode.get('300750').mainNetInflow,undefined);
+  const merged=context.mergeFundFlow('300750',{
+    mainInflow:5e8,mainOutflow:3e8,mainNetInflow:2e8,mainNetPct:6.5,source:'eastmoney',tradeDate:'2026-11-26'
+  });
+  assert.equal(merged.mainNetInflow,2e8);
+  assert.equal(context.favoriteIndexes().byCode.get('300750').mainNetInflow,2e8);
+  assert.equal(context.portfolio[0].stock.mainNetInflow,2e8);
+  context.saveStockLabels();
+  assert.equal(context.labels[0].stocks.length,0);
+  assert.equal(context.removedFavoriteEvents.length,1);
+  assert.equal(context.removedFavoriteEvents[0].favoriteEventId,'fav-300750-1');
+});
+
+test('信号徽章与周期徽章覆盖全量状态口径',()=>{
+  const context=harness(['badgeClass','horizonBadgeTone']);
+  assert.equal(context.badgeClass('突破确认'),'b-red');
+  assert.equal(context.badgeClass('底部吸筹'),'b-green');
+  assert.equal(context.badgeClass('盘中突破，等待收盘确认'),'b-amber');
+  assert.equal(context.badgeClass('短期'),'b-blue');
+  assert.equal(context.badgeClass('调整中'),'b-purple');
+  assert.equal(context.horizonBadgeTone('周期待确认'),'b-gray');
+  assert.equal(context.horizonBadgeTone('短期'),'b-blue');
+  assert.equal(context.horizonBadgeTone('中期'),'b-purple');
+  assert.equal(context.horizonBadgeTone('长期'),'b-green');
 });

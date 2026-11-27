@@ -3,12 +3,13 @@ const fs=require('node:fs/promises');
 const path=require('node:path');
 const {hydrateUserState}=require('../lib/user-state-store');
 const {evaluateFavoriteBatchPerformance}=require('../lib/favorite-batch-performance');
-const {isTradingDay}=require('../lib/trade-time');
+const {isTradingDay,clock}=require('../lib/trade-time');
 
 async function audit(root,asOfDate) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(asOfDate) || isTradingDay(asOfDate) !== true) throw new Error('需要已知交易日');
   const read=async file=>JSON.parse(await fs.readFile(path.join(root,file),'utf8'));
-  const state=hydrateUserState(await read('data/user-state.json'),await read('data/user-favorite-evidence.json')).state;
+  const optionalRead=async (file,fallback={})=>fs.readFile(path.join(root,file),'utf8').then(JSON.parse,err=>err.code==='ENOENT'?fallback:Promise.reject(err));
+  const state=hydrateUserState(await read('data/user-state.json'),await optionalRead('data/user-favorite-evidence.json',{})).state;
   const rows=(state.labels || []).flatMap(label=>(label.stocks || []).map(stock=>{
     const snapshot=stock.favoriteEntrySnapshot || {};
     return {code:stock.code,name:stock.name,label:label.name,addedAt:stock.favoriteAddedAt,
@@ -32,7 +33,7 @@ async function audit(root,asOfDate) {
   }
   const result={asOfDate,missingHistories:missing,windows,all:evaluateFavoriteBatchPerformance(rows,histories,{asOfDate}),
     byWindow:Object.fromEntries(Object.entries(windows).map(([days,from])=>[days,
-      evaluateFavoriteBatchPerformance(rows.filter(row=>row.addedAt && row.addedAt.slice(0,10)>=from),histories,{asOfDate})]))};
+      evaluateFavoriteBatchPerformance(rows.filter(row=>row.addedAt && clock(row.addedAt).date>=from),histories,{asOfDate})]))};
   const output=path.join(root,'cache','favorite-audits',`${asOfDate}-${Date.now()}.json`);
   await fs.mkdir(path.dirname(output),{recursive:true});
   await fs.writeFile(output,JSON.stringify(result),{flag:'wx'});

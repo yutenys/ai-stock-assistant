@@ -113,7 +113,9 @@ async function freezeFile(file, snapshotDirectory) {
 }
 
 function parseFrozenJson(frozen) {
-  return JSON.parse(frozen.buffer.toString('utf8'));
+  if (frozen?.buffer) return JSON.parse(frozen.buffer.toString('utf8'));
+  if (frozen?.snapshotFile) return JSON.parse(fs.readFileSync(frozen.snapshotFile,'utf8'));
+  throw new Error('Missing frozen JSON payload');
 }
 
 async function readFrozenLedger(frozen, {from,to}) {
@@ -140,8 +142,13 @@ async function canonicalDirectory(directory) {
   }
 }
 
+function normalizeComparePath(value) {
+  const resolved = path.resolve(value);
+  return process.platform === 'win32' ? resolved.toLowerCase() : resolved;
+}
+
 function within(directory,file) {
-  const relative = path.relative(directory,file);
+  const relative = path.relative(normalizeComparePath(directory),normalizeComparePath(file));
   return relative === '' || !relative.startsWith(`..${path.sep}`) && relative !== '..' && !path.isAbsolute(relative);
 }
 
@@ -152,7 +159,8 @@ async function runAudit(options) {
   const requestedOutput = path.resolve(options.output || path.join(requestedRoot,'cache','strategy-audits'));
   const output = await canonicalDirectory(requestedOutput);
   const business = await canonicalDirectory(path.join(root,'data'));
-  if (within(business,output) || output === root || output === path.join(root,'cache'))
+  if (within(business,output) || normalizeComparePath(output) === normalizeComparePath(root)
+    || normalizeComparePath(output) === normalizeComparePath(path.join(root,'cache')))
     throw new Error('Audit output must not be a business directory');
   const runId = `${new Date().toISOString().replace(/[:.]/g,'-')}-${crypto.randomUUID()}`;
   const runDirectory = path.join(output,runId);

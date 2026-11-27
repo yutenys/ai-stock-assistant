@@ -172,3 +172,18 @@ test('60分钟回踩只接受结构完成后的完整5分钟K线，且不复用�
   const newStructure={...intradayStructure,evidenceHash:'evidence-b',structureReadyAt:'2026-10-12T10:00:00+08:00'};
   assert.notEqual(advanceEntryPlan(broken,{...tomorrow,intradayStructure:newStructure}).planId,broken.planId);
 });
+
+test('真实日线首次回踩在确认价高于当日收盘时仍对齐可行入场区间',()=>{
+  const base=input();
+  const realistic={...base,
+    analysis:{...base.analysis,atr14:.4,supportPrice:9.8,breakoutContext:{breakoutLevel:9.85},
+      tradePlan:{...base.analysis.tradePlan,entryLow:9.66,entryHigh:9.88,maxEntryPrice:10.65,stressExitPrice:9.56}},
+    quote:{...base.quote,price:10},
+    signalBar:{high:10.12}};
+  const frozen=advanceEntryPlan(null,realistic);
+  assert.equal(frozen.feasibility.status,'feasible');
+  assert.equal(frozen.state,'armed');
+  assert.ok(frozen.tradePlan.entryLow > frozen.tradePlan.invalidationPrice);
+  assert.ok(frozen.tradePlan.entryHigh > frozen.tradePlan.confirmationPrice);
+  assert.ok(frozen.tradePlan.entryHigh <= frozen.tradePlan.maxEntryPrice);
+});

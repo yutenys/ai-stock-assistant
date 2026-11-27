@@ -50,8 +50,8 @@ test('H7 cannot pass without H5 and stale or unverified events do not pass', () 
 });
 
 test('unknown next-year calendar leaves the prospective start unverified', () => {
-  const future = createThemeShadowManifest({frozenAt:'2026-12-31T16:00:00+08:00',modelVersion:'v26'});
+  const future = createThemeShadowManifest({frozenAt:'2027-12-31T16:00:00+08:00',modelVersion:'v26'});
   assert.equal(future.firstTradeDate,null);
-  assert.deepEqual(evaluateThemeShadowExperiments(item,{manifest:future,tradeDate:'2027-01-04',
-    cutoffAt:'2027-01-04T10:30:00+08:00',theme}).map(row => row.status),['unknown','unknown','unknown']);
+  assert.deepEqual(evaluateThemeShadowExperiments(item,{manifest:future,tradeDate:'2028-01-04',
+    cutoffAt:'2028-01-04T10:30:00+08:00',theme}).map(row => row.status),['unknown','unknown','unknown']);
 });

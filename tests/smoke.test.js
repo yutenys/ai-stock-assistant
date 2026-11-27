@@ -24,6 +24,8 @@ Module._load = function(request, parent, isMain) {
 };
 
 const {
+  cacheFilePath,
+  extractFactorScore,
   dataRootPath,
   RECOMMENDATION_MODEL_VERSION,
   finiteNumber,
@@ -2889,32 +2891,70 @@ test('推荐评分不把缺失质量数据当作满分并给出数据可信度',
   assert.equal(confidence.missing.includes('阶段资金'), true);
 });
 
-test('三周期评估将板块强势且量能受控的候选标记为短线', () => {
+test('三周期评估将板块强势且量能受控的候选标记为短期并附带T+1实操纪律', () => {
   const result = assessRecommendationHorizons({
-    signal:'强势追踪', technicalScore:82, qualityScore:76,
-    analysis:{score:82,volumeRatio:2.1,return20:6,return60:12,ma20:10,ma30:9.8,ma60:9.2,latestPrice:10.8},
+    code:'300750', signal:'强势追踪', technicalScore:82, qualityScore:76,
+    analysis:{score:82,volumeRatio:2.1,return20:6,return60:12,ma20:10,ma30:9.8,ma60:9.2,latestPrice:10.8,supportPrice:10.1},
     price:10.8, newsLabel:'消息确认', entryAssessment:{allowed:false,status:'等待首次回踩'},
     fundFlowPeriod:{available:true,estimated:false,mainNetInflow:2e8,netRatio:5,positiveDays:7},
     rotationProfiles:[{rotationScore:86,mainNetInflow:8e8,mainNetPct:6,capitalEstimated:false,capitalStale:false}],
-    financialAnalysis:{score:68,available:5}, canslim:{score:70,available:5,total:7},
+    financialAnalysis:{score:68,available:5,latestReport:'2026三季报',rows:[{report:'2026三季报',roe:14.2}]},
+    canslim:{score:70,available:5,total:7},
     momentumDecision:{passed:true}
   });
-  assert.equal(result.primary, '短线');
-  assert.equal(result.profiles.map(item => item.label).join(','), '短线,波段,中长线');
-  assert.equal(result.profiles.every(item => item.days && Number.isFinite(item.score)), true);
+  assert.equal(result.primary, '短期');
+  assert.equal(result.board.tag, '创');
+  assert.equal(result.profiles.map(item => item.label).join(','), '短期,中期,长期');
+  assert.equal(result.profiles.every(item => item.days && Number.isFinite(item.score) && item.tPlusOneWindow && item.stopRule), true);
 });
 
-test('中长线资格不能由高技术分和不完整财务归一化分替代', () => {
-  const common={technicalScore:88,price:12,analysis:{score:88,ma20:11,ma30:10,ma60:9,latestPrice:12},
+test('长期资格不能由高技术分和不完整财务归一化分替代，且高估值亏损题材提示不宜长拿', () => {
+  const common={code:'688001',technicalScore:88,price:12,analysis:{score:88,ma20:11,ma30:10,ma60:9,latestPrice:12},
     qualityScore:90,canslim:{score:92,available:4,total:7},entryAssessment:{status:'观察'},
     financialAnalysis:{score:90,available:2,current:{available:true},annual:{available:false},quality:{available:true},
       quarterCount:5,annualCount:1,pointInTime:{unknownAvailability:0}}};
   const incomplete=assessRecommendationHorizons(common);
-  assert.equal(incomplete.profiles.find(row=>row.label==='中长线').qualified,false);
-  assert.match(incomplete.profiles.find(row=>row.label==='中长线').basis,/不足/);
-  const complete=assessRecommendationHorizons({...common,financialAnalysis:{...common.financialAnalysis,
-    available:3,annual:{available:true},quarterCount:8,annualCount:3}});
-  assert.equal(complete.profiles.find(row=>row.label==='中长线').qualified,true);
+  assert.equal(incomplete.board.tag,'科');
+  assert.equal(incomplete.profiles.find(row=>row.label==='长期').qualified,false);
+  assert.match(incomplete.profiles.find(row=>row.label==='长期').basis,/不足/);
+  assert.notEqual(incomplete.primary,'周期待确认');
+  const lossTheme=assessRecommendationHorizons({...common,peRatio:-45,financialAnalysis:{...common.financialAnalysis,rows:[{roe:-5}]}});
+  assert.equal(lossTheme.profiles.find(row=>row.label==='长期').rating,'仅限短博·不宜长拿');
+  const complete=assessRecommendationHorizons({...common,peRatio:28,financialAnalysis:{...common.financialAnalysis,
+    available:3,annual:{available:true},quarterCount:8,annualCount:3,rows:[{roe:16}]}});
+  assert.equal(complete.profiles.find(row=>row.label==='长期').qualified,true);
+});
+
+test('A股T+1分板追高上限、日内长上影回落与连板核按钮情绪门禁生效', () => {
+  const {stockBoardMeta, hasIntradayFadeTrap, tPlusOneChaseBlocked, computeLimitUpSentiment} = require('../main.js');
+  assert.equal(stockBoardMeta('688981').tag, '科');
+  assert.equal(stockBoardMeta('688981').chaseCapPct, 7);
+  assert.equal(stockBoardMeta('300059').tag, '创');
+  assert.equal(stockBoardMeta('300059').chaseCapPct, 7);
+  assert.equal(stockBoardMeta('600519').tag, '');
+  assert.equal(stockBoardMeta('600519').chaseCapPct, 5);
+  // 主板涨5.6%拦截，创业板涨5.6%不触发涨幅上限但涨7.5%拦截
+  assert.equal(tPlusOneChaseBlocked({code:'600519',price:105.6,high:106,open:100,prevClose:100,changePct:5.6}).reason, 'board-chase-cap-exceeded');
+  assert.equal(tPlusOneChaseBlocked({code:'300059',price:105.6,high:106,open:100,prevClose:100,changePct:5.6}).blocked, false);
+  assert.equal(tPlusOneChaseBlocked({code:'300059',price:107.5,high:108,open:100,prevClose:100,changePct:7.5}).reason, 'board-chase-cap-exceeded');
+  // 冲高+6%后回落至+1.5%属于典型T+1长上影诱多陷阱
+  assert.equal(hasIntradayFadeTrap({code:'600001',prevClose:10,open:10.05,high:10.6,price:10.15,changePct:1.5}), true);
+  // 当日主力真实净流出<=-3%一票否决
+  assert.equal(tPlusOneChaseBlocked({code:'600001',price:10.1,high:10.2,prevClose:10,changePct:1,mainNetPct:-4.2,fundFlowEstimated:false}).reason, 'intraday-main-outflow-veto');
+  // 昨涨停次日核按钮率>=20%触发退潮预警
+  const sentiment = computeLimitUpSentiment(
+    {tradeDate:'2026-11-25',limits:{upCodes:['600001','600002','600003','600004','600005']}},
+    [
+      {code:'600001',prevClose:10,open:9.6,price:9.2,changePct:-8},
+      {code:'600002',prevClose:10,open:9.8,price:9.4,changePct:-6},
+      {code:'600003',prevClose:10,open:10.1,price:9.9,changePct:-1},
+      {code:'600004',prevClose:10,open:10.0,price:10.1,changePct:1},
+      {code:'600005',prevClose:10,open:10.2,price:10.2,changePct:2}
+    ]
+  );
+  assert.equal(sentiment.available, true);
+  assert.equal(sentiment.nukeRatePct, 40);
+  assert.equal(sentiment.state, '退潮核按钮预警');
 });
 
 test('正式推荐排除行业无法确认的股票并保留淘汰原因', () => {
@@ -3633,4 +3673,89 @@ test('白酒和猪肉命令兼顾覆盖率并排除泛行业误匹配', { timeou
   const pork = await handlers.get('run-industry-workflow')(null, '筛选猪肉行业相关股票');
   assert.ok(pork.stocks.length >= 10);
   assert.ok(pork.stocks.every(stock => !['300024', '000061'].includes(stock.code)));
+});
+
+test('安全边界、空值防隐式转型、689科创规则与报告模板转义回归验证', () => {
+  const { ResearchJobStore } = require('../lib/persistence');
+  const { evaluateStrategyRegistry } = require('../lib/strategy-platform');
+  const { createResearchAccount, executeResearchOrder } = require('../lib/research-account');
+  const { renderDailyReportHtml } = require('../lib/daily-report');
+  const os = require('node:os');
+
+  // 1. 缓存路径与研究任务目录防路径穿越
+  assert.throws(() => cacheFilePath('../outside'), /无效|非法/);
+  assert.throws(() => cacheFilePath('..\\evil'), /无效|非法/);
+  assert.throws(() => cacheFilePath('..'), /无效|非法/);
+  const tmpJobs = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-stock-jobs-test-'));
+  try {
+    const jobStore = new ResearchJobStore(tmpJobs);
+    assert.throws(() => jobStore.manifest('../escape'), /无效|非法|越界/);
+  } finally {
+    fs.rmSync(tmpJobs, { recursive: true, force: true });
+  }
+
+  // 2. chinaClockParts 对非法/空时间不抛 RangeError
+  assert.equal(chinaClockParts('').date, '');
+  assert.equal(chinaClockParts('not-a-date').date, '');
+  assert.equal(chinaClockParts('2026-11-26T07:05:00.000Z').date, '2026-11-26');
+
+  // 3. extractFactorScore 兼容数组形态 factors；evaluateStrategyRegistry 不把 null 隐式当成 >= 0
+  assert.equal(extractFactorScore({ factorAnalysis: { factors: [{ key: 'leadership', score: 86 }] } }, 'leadership'), 86);
+  assert.equal(extractFactorScore({ factorAnalysis: { factors: { leadership: { score: 74 } } } }, 'leadership'), 74);
+  const sparseReg = evaluateStrategyRegistry({
+    code: '600001',
+    price: 10,
+    ma20: null,
+    ma30: null,
+    return20: null,
+    return60: null,
+    drawdownFromHighPct: null,
+    consolidationBreakout: { available: true, status: '接近突破', rangePct: 8 }
+  });
+  const matchedIds = sparseReg.filter(row => row.matched).map(row => row.id);
+  assert.ok(!matchedIds.includes('consolidation-breakout'));
+  assert.ok(!matchedIds.includes('growth-quality'));
+
+  // 4. 研究账户支持 689xxx 科创板 CDR 规则及同日锁仓并存时的历史零股清仓
+  const rules = { commissionRate: 0.00025, minimumCommission: 5, stampDutyRate: 0.0005, transferFeeRate: 0.00001, lotSize: 100, tPlusOne: true };
+  let account = createResearchAccount({ accountId: 'r-cdr-test', initialCash: 200000, rules });
+  const cdrRejected = executeResearchOrder(account, {
+    side: 'buy', code: '689009', name: '九号公司', price: 40, quantity: 100, tradeDate: '2026-11-24'
+  });
+  assert.equal(cdrRejected.ok, false);
+  const buyOld = executeResearchOrder(account, {
+    side: 'buy', code: '688981', name: '中芯国际', price: 80, quantity: 350, tradeDate: '2026-11-24'
+  });
+  assert.equal(buyOld.ok, true);
+  account = buyOld.account;
+  const sellPartial = executeResearchOrder(account, {
+    side: 'sell', code: '688981', name: '中芯国际', price: 82, quantity: 200, tradeDate: '2026-11-25'
+  });
+  assert.equal(sellPartial.ok, true);
+  account = sellPartial.account;
+  // 2026-11-25 再新买 200 股（当日锁定），此时历史可卖余量为 150 股零股，应当允许把 150 股可卖零股一次性卖出
+  const buySameDay = executeResearchOrder(account, {
+    side: 'buy', code: '688981', name: '中芯国际', price: 83, quantity: 200, tradeDate: '2026-11-25'
+  });
+  assert.equal(buySameDay.ok, true);
+  const sellUnlockedOdd = executeResearchOrder(buySameDay.account, {
+    side: 'sell', code: '688981', name: '中芯国际', price: 84, quantity: 150, tradeDate: '2026-11-25'
+  });
+  assert.equal(sellUnlockedOdd.ok, true);
+  assert.equal(sellUnlockedOdd.account.positions[0].quantity, 200);
+
+  // 5. 收盘报告 HTML 渲染对 $' / $` / $& 特殊替换符不篡改模板结构
+  const html = renderDailyReportHtml({
+    tradeDate: '2026-11-26',
+    revision: '盘中预览',
+    status: 'preview',
+    summary: "测试特殊符号 $' 与 $` 以及 $& 不破坏 HTML",
+    nextDayConditions: [{ code: '688981', planId: 'p1', entryPermission: 'watch', trigger: "触发价 $' 观察 $`" }],
+    market: { breadth: { up: 100, down: 50, flat: 10 }, turnover: 1e12 },
+    recommendations: { all: [], stable: [], momentum: [] },
+    favorites: { rows: [] }
+  });
+  assert.ok(html.includes('修订 盘中预览 · preview'));
+  assert.ok(html.includes('触发价 $&#39; 观察 $`'));
+  assert.ok(html.includes('测试特殊符号 $&#39; 与 $` 以及 $&amp; 不破坏 HTML'));
 });

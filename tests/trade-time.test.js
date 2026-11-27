@@ -32,9 +32,13 @@ test('T+1跳过周末、节假日和调休周末，未知日历不编造日期',
   assert.equal(nextTradingDay('2026-09-24'),'2026-09-28');
   assert.equal(nextTradingDay('2026-09-30'),'2026-10-08');
   assert.equal(isTradingDay('2026-10-10'),false);
-  assert.equal(nextTradingDay('2026-12-31'),null);
+  assert.equal(nextTradingDay('2026-12-31'),'2027-01-04');
+  assert.equal(isTradingDay('2027-02-05'),false);
+  assert.equal(nextTradingDay('2027-02-04'),'2027-02-15');
+  assert.equal(nextTradingDay('2027-12-31'),null);
   assert.equal(isTradingDay('2026-02-30'),null);
-  assert.equal(executionWindow('2027-01-04T10:00:00+08:00').tradable,false);
+  assert.equal(executionWindow('2027-01-04T10:00:00+08:00').tradable,true);
+  assert.equal(executionWindow('2028-01-04T10:00:00+08:00').tradable,false);
 });
 
 test('一年研究跨2025至2026年使用已公告交易日', () => {

@@ -9,9 +9,20 @@ const {
   reconcileFundSnapshots
 } = require('../lib/data-coverage-audit');
 
+const { isTradingDay } = require('../lib/trade-time');
+
 const root = path.resolve(__dirname, '..', 'data');
 const tradeDate = process.argv.find(arg => arg.startsWith('--date='))?.slice(7) || '2026-11-05';
-const targetDates = ['2026-10-29', '2026-10-30', '2026-11-02', '2026-11-03', '2026-11-04', tradeDate];
+const targetDates = (() => {
+  const dates = [];
+  let cursor = new Date(`${tradeDate}T00:00:00Z`);
+  for (let step = 0; step < 30 && dates.length < 6; step++) {
+    const day = cursor.toISOString().slice(0, 10);
+    if (isTradingDay(day) === true) dates.unshift(day);
+    cursor.setUTCDate(cursor.getUTCDate() - 1);
+  }
+  return dates.length ? dates : [tradeDate];
+})();
 const folder = path.join(root, 'minute-funds', tradeDate);
 
 function countBy(rows, key = 'status') {

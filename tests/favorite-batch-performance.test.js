@@ -138,9 +138,9 @@ test('非交易日按前一交易日锚定且未知日历单列', () => {
   new Map([history('600001',[['2026-11-09',11]])]),{asOfDate:'2026-11-09',horizons:[1]});
   assert.equal(weekend.episodes[0].baseDate,'2026-11-06');
   assert.equal(weekend.episodes[0].observations[1].returnPct,10);
-  const unknown=evaluateFavoriteBatchPerformance([{code:'600001',addedAt:'2027-01-04T02:00:00.000Z',
+  const unknown=evaluateFavoriteBatchPerformance([{code:'600001',addedAt:'2028-01-04T02:00:00.000Z',
     referencePrice:10,referenceAdjustment:'none',favoriteEventId:'unknown'}],new Map(),
-  {asOfDate:'2027-01-05',horizons:[1]});
+  {asOfDate:'2028-01-05',horizons:[1]});
   assert.equal(unknown.episodes[0].observations[1].status,'calendar-unknown');
 });
 

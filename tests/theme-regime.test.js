@@ -86,10 +86,10 @@ test('成员修订开启新轮次且不继承连续核验天数', () => {
 });
 
 test('unknown future calendar does not restart a prior theme episode', () => {
-  const prior = {...calculate(sector()),tradeDate:'2026-12-31'};
-  const current = buildThemeRegimes({sectors:[sector({capitalTradeDate:'2027-01-04',
-    capitalObservedAt:'2027-01-04T10:00:00+08:00',capitalFetchedAt:'2027-01-04T10:00:00+08:00'})],
-    previous:[prior],tradeDate:'2027-01-04',cutoffAt:'2027-01-04T10:00:00+08:00'})[0];
+  const prior = {...calculate(sector()),tradeDate:'2027-12-31'};
+  const current = buildThemeRegimes({sectors:[sector({capitalTradeDate:'2028-01-04',
+    capitalObservedAt:'2028-01-04T10:00:00+08:00',capitalFetchedAt:'2028-01-04T10:00:00+08:00'})],
+    previous:[prior],tradeDate:'2028-01-04',cutoffAt:'2028-01-04T10:00:00+08:00'})[0];
   assert.equal(current.episodeId,prior.episodeId);
   assert.equal(current.runTradingDays,prior.runTradingDays);
   assert.equal(current.missingDates,null);
