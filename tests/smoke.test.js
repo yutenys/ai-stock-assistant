@@ -37,6 +37,7 @@ const {
   mapSinaFinancialData,
   buildFinancialAnalysis,
   buildIndividualInvestmentAnalysis,
+  buildStockDiagnosis,
   attachStrategyPlatform,
   splitDataCenterFinancialRows,
   buildCanslimFromFactors,
@@ -3758,4 +3759,199 @@ test('安全边界、空值防隐式转型、689科创规则与报告模板转�
   assert.ok(html.includes('修订 盘中预览 · preview'));
   assert.ok(html.includes('触发价 $&#39; 观察 $`'));
   assert.ok(html.includes('测试特殊符号 $&#39; 与 $` 以及 $&amp; 不破坏 HTML'));
+});
+
+
+test('个股六维量化诊断与个体短中长期信号穿透准确生效', () => {
+  const rows = Array.from({ length: 80 }, (_, idx) => {
+    const close = idx < 65 ? 20 + idx * 0.05 : 23.25 + (idx - 65) * 0.18;
+    return {
+      date: new Date(Date.UTC(2026, 6, idx + 1)).toISOString().slice(0, 10),
+      open: close - 0.1,
+      close,
+      high: close + 0.22,
+      low: close - 0.18,
+      volume: idx === 79 ? 2200 : 1000
+    };
+  });
+  const analysis = analyzeHistory(rows, { observationPhase: { phase: 'closed', label: '收盘', tradeDate: rows.at(-1).date } });
+  assert.equal(typeof analysis.latestPrice, 'number');
+  assert.ok(analysis.latestPrice > 0);
+  assert.match(analysis.trendBrief, /累计上涨/);
+
+  const inv = buildIndividualInvestmentAnalysis({
+    technical: { ...analysis, breakoutPotential: { available: true, status: '突破确认', boxDays: 9, boxLow: 24, boxHigh: 25.5 } },
+    financial: {
+      latestReport: '2026三季报',
+      current: { available: true, score: 85, evidence: 'EPS同比+35%' },
+      annual: { available: true, score: 80, evidence: '三年稳健增长' },
+      quality: { available: true, score: 84, evidence: 'ROE 17.5%' },
+      hardRisks: [],
+      quarterCount: 8,
+      annualCount: 3,
+      pointInTime: { unknownAvailability: 0 },
+      rows: [{ report: '2026三季报', roe: 17.5 }]
+    },
+    newsContext: { available: true, signal: '偏积极', items: [{ title: '订单增长' }] },
+    quote: { price: analysis.latestPrice, changePct: 2.6, turnoverRate: 3.5, amount: 8e8, peRatio: 26, pbRatio: 3.1 },
+    marketOverview: {
+      indices: [{ changePct: 0.6 }],
+      breadth: { up: 3400, down: 1500 },
+      sectors: [{ name: '半导体', boardType: 'industry', changePct: 2.8, rotationScore: 84, rotationState: '资金升温', mainNetInflow: 6e8, mainNetPct: 5, capitalEstimated: false, capitalStale: false }]
+    },
+    fundFlowPeriod: { available: true, estimated: false, stale: false, days: 10, mainNetInflow: 2.5e8, netRatio: 6.2, positiveDays: 7 },
+    subject: { code: '688981', name: '中芯国际', industry: '半导体', recommendationContext: { evaluatedAt: '2026-11-26T07:10:00.000Z' } }
+  });
+  // 个股分析自动推导突破信号，短期维度不再因缺 signal 字段恒为 false
+  assert.equal(inv.holdingProfile.profiles[0].qualified, true);
+
+  const diag = buildStockDiagnosis({
+    code: '688981',
+    analysis: { ...analysis, breakoutPotential: { available: true, isConsolidating: true, status: '接近突破', boxDays: 9, boxLow: 24, boxHigh: 25.5, volumeCompressionRatio: 0.82 } },
+    quote: { price: analysis.latestPrice, changePct: 2.6, peRatio: 26, pbRatio: 3.1 },
+    fundFlowPeriod: { available: true, estimated: false, stale: false, days: 10, mainNetInflow: 2.5e8, netRatio: 6.2, positiveDays: 7 },
+    financialAnalysis: { latestReport: '2026三季报', quality: { score: 84 }, hardRisks: [] },
+    investmentAnalysis: inv,
+    riskProfile: { status: 'clear', summary: '当前无ST标记，未来半年未发现减持计划或限售解禁' },
+    newsContext: { signal: '偏积极' },
+    marketOverview: { breadth: { up: 3400, down: 1500 }, indices: [{ changePct: 0.6 }] },
+    sectorProfile: { name: '半导体', changePct: 2.8, rotationScore: 84, rotationState: '资金升温', capitalStale: false }
+  });
+  assert.equal(diag.dimensions.length, 6);
+  assert.match(diag.boardRule, /科创板（科）.*200股起买/);
+  assert.ok(diag.bullPoints.length >= 2);
+  assert.ok(diag.dimensions.every(dim => dim.label && dim.status && typeof dim.detail === 'string'));
+});
+
+test('大盘资金流向、五周期市场情绪、模块龙头识别与多维异动门控闭环准确生效', () => {
+  const {
+    computeMarketCapitalFlow,
+    buildMarketSentiment,
+    evaluateStockModuleAndLeader,
+    detectStockAbnormalMovement
+  } = require('../main');
+
+  // 1. 大盘资金流向：按独立行业净流向聚合，识别主攻与撤出模块及风格偏向
+  const sectorRows = Array.from({ length: 10 }, (_, i) => ({
+    code: `BK100${i}`,
+    name: i === 0 ? '半导体' : i === 1 ? '通信设备' : i === 9 ? '煤炭行业' : `行业${i}`,
+    boardType: 'industry',
+    capitalIndependent: true,
+    capitalEstimated: false,
+    capitalStale: false,
+    mainNetInflow: i < 7 ? (8 - i) * 3e8 : -(i * 1.2e8),
+    mainNetPct: i < 7 ? 5.2 : -3.4,
+    mainNet3: i < 7 ? 8e8 : -4e8,
+    mainNet5: i < 7 ? 12e8 : -6e8,
+    changePct: i < 7 ? 2.6 : -1.2,
+    upRatio: i < 7 ? 0.78 : 0.25,
+    rotationScore: i === 0 ? 88 : i < 7 ? 72 : 34,
+    changes: [9.8, 5.2, 3.1, 2.0, 1.1, -0.4],
+    amounts: [45e8, 28e8, 12e8, 6e8, 3e8, 2e8],
+    moduleLeaders: i === 0 ? {
+      momentumLeader: { code: '688981', name: '中芯国际', changePct: 9.8, amount: 45e8, atLimit: false },
+      capacityLeader: { code: '002371', name: '北方华创', changePct: 5.2, amount: 48e8, atLimit: false },
+      capitalLeader: { code: '688981', name: '中芯国际', mainNetInflow: 6.2e8 }
+    } : null
+  }));
+  const capFlow = computeMarketCapitalFlow(
+    sectorRows,
+    [{ code: '688981', amount: 45e8, changePct: 9.8 }, { code: '600036', amount: 20e8, changePct: 0.4 }],
+    [{ code: '000001', name: '上证指数', changePct: 0.5 }, { code: '399006', name: '创业板指', changePct: 1.8 }],
+    9500e8
+  );
+  assert.equal(capFlow.available, true);
+  assert.equal(capFlow.state, '主力大幅净流入');
+  assert.equal(capFlow.styleBias, '双创成长领跑');
+  assert.equal(capFlow.inflowSectorCount, 7);
+  assert.equal(capFlow.topInflowModules[0].name, '半导体');
+
+  // 2. 市场情绪周期：支持主升活跃期与冰点恐慌期自动路由
+  const activeSentiment = buildMarketSentiment({
+    breadth: { up: 3800, down: 1200, flat: 100, up5: 185, down5: 12 },
+    limits: { upCount: 76, downCount: 4, openedLimitRate: 16.5 },
+    limitUpSentiment: { available: true, avgChangePct: 2.6, nukeRatePct: 8.5, state: '接力溢价活跃' },
+    marketCapitalFlow: capFlow,
+    indices: [{ changePct: 1.2 }]
+  });
+  assert.equal(activeSentiment.cycle, '主升活跃期');
+  assert.equal(activeSentiment.positionCapPct, 80);
+
+  const freezingSentiment = buildMarketSentiment({
+    breadth: { up: 900, down: 4100, flat: 80, up5: 18, down5: 290 },
+    limits: { upCount: 22, downCount: 48, openedLimitRate: 46.2 },
+    limitUpSentiment: { available: true, avgChangePct: -1.8, nukeRatePct: 28.4, state: '退潮核按钮预警' },
+    marketCapitalFlow: { available: true, score: 24, state: '主力恐慌性流出', totalMainNetInflow: -520e8 },
+    indices: [{ changePct: -1.9 }]
+  });
+  assert.equal(freezingSentiment.cycle, '冰点恐慌期');
+  assert.equal(freezingSentiment.positionCapPct, 25);
+
+  // 3. 模块与龙头识别：准确识别领涨龙头 vs 后排掉队
+  const leaderEval = evaluateStockModuleAndLeader(
+    { code: '688981', name: '中芯国际', industry: '半导体', changePct: 9.8, amount: 45e8 },
+    sectorRows
+  );
+  assert.equal(leaderEval.isLeader, true);
+  assert.equal(leaderEval.role, '板块领涨龙头');
+  assert.equal(leaderEval.moduleStatus, '主线领涨模块');
+  assert.ok(leaderEval.scoreAdjustment > 0);
+
+  const laggardEval = evaluateStockModuleAndLeader(
+    { code: '601088', name: '测试煤炭后排', industry: '煤炭行业', changePct: -3.5, amount: 1e8 },
+    sectorRows
+  );
+  assert.equal(laggardEval.isLeader, false);
+  assert.equal(laggardEval.moduleStatus, '资金退潮模块');
+  assert.equal(laggardEval.tier, 'laggard');
+  assert.ok(laggardEval.scoreAdjustment < 0);
+
+  // 4. 异动检测：准确区分良性主力抢筹异动与炸板/拉高出货高危异动，并拦截严格门控
+  const bullishAnomaly = detectStockAbnormalMovement({
+    code: '300750',
+    price: 226,
+    prevClose: 218,
+    open: 219,
+    high: 227,
+    low: 218.5,
+    changePct: 3.67,
+    snapshotVolumeRatio: 3.1,
+    turnoverRate: 9.2,
+    floatMarketCap: 8500e8,
+    mainNetInflow: 3.6e8,
+    mainNetPct: 11.8
+  });
+  assert.equal(bullishAnomaly.active, true);
+  assert.equal(bullishAnomaly.tag, '异');
+  assert.equal(bullishAnomaly.direction, 'bullish');
+  assert.equal(bullishAnomaly.hardBearishAnomaly, false);
+  assert.ok(bullishAnomaly.signals.some(s => s.code === 'main-capital-grab'));
+
+  const brokenBoardAnomaly = detectStockAbnormalMovement({
+    code: '002463',
+    price: 36.2,
+    prevClose: 35.0,
+    open: 35.5,
+    high: 38.5,
+    low: 35.3,
+    upperLimit: 38.5,
+    changePct: 3.43,
+    mainNetInflow: -1.4e8,
+    mainNetPct: -11.5
+  });
+  assert.equal(brokenBoardAnomaly.active, true);
+  assert.equal(brokenBoardAnomaly.hardBearishAnomaly, true);
+  assert.ok(brokenBoardAnomaly.signals.some(s => s.code === 'broken-limit-up'));
+  assert.ok(brokenBoardAnomaly.signals.some(s => s.code === 'pump-and-dump-divergence' || s.code === 'main-capital-exodus'));
+  const gateRes = recommendationGateDecision({
+    code: '002463',
+    price: 36.2,
+    changePct: 3.43,
+    signal: '突破确认',
+    technicalScore: 82,
+    signalScore: 80,
+    abnormalMovement: brokenBoardAnomaly
+  });
+  assert.equal(gateRes.passed, false);
+  assert.equal(gateRes.reason, 'bearish-abnormal-movement');
 });

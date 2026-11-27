@@ -1321,8 +1321,49 @@ app.whenReady().then(async () => {
     && state.reportState.browserOpenCount === 2
     && state.reportState.browserRequests[1]?.revision === 0
     && state.reportState.generateCount === 1;
-  if (state.title !== '股票观察助手' || state.heading !== state.title || !state.hasApi || !state.stockContainer || state.statusFixed !== 'fixed' || state.focusAfterAdd !== 'searchInput' || state.focusAfterDelete !== 'searchInput' || !inputsUsable || !desktopLayoutUsable || !backToTopUsable || !multiLabelUsable || !detailUsable || !detailClickQuoteUsable || !marketUsable || !liveNewsUsable || !chartUsable || !simulationUsable || !labelModalUsable || !labelSortUsable || !labelRenameUsable || !favoriteChangeUsable || !labelListUsable || !reportUsable || !browserReportUsable.title.includes('全局收盘报告') || !browserReportUsable.review || !browserReportUsable.plan || !browserReportUsable.terms || !browserReportUsable.hasRecommendation || reportLoadErrors.length || !state.fullMarketTaskState.status.includes('ERR_WORKER_OUT_OF_MEMORY') || state.fullMarketTaskState.button !== '恢复任务' || !state.fullMarketTaskState.commandUsable || errors.length) {
-    console.error(JSON.stringify({ state, checks: { inputsUsable, desktopLayoutUsable, backToTopUsable, multiLabelUsable, detailUsable, detailClickQuoteUsable, marketUsable, liveNewsUsable, chartUsable, simulationUsable, labelModalUsable, labelSortUsable, labelRenameUsable, favoriteChangeUsable, labelListUsable, reportUsable, browserReportUsable, reportLoadErrors }, errors }, null, 2));
+  const abnormalUiState = await win.webContents.executeJavaScript(`(() => {
+    const abStock = {
+      code: '688041', name: '海光信息', industry: '半导体', sector: '半导体',
+      price: 112.0, prevClose: 100.0, open: 104.5, high: 113.0, low: 104.0,
+      changePct: 12.0, amplitude: 9.0, snapshotVolumeRatio: 3.3, turnoverRate: 9.8, floatMarketCap: 2500e8,
+      mainNetInflow: 3.8e8, mainNetPct: 11.6, signal: '突破确认', signalScore: 89, score: 89, technicalScore: 86,
+      holdingPeriod: '短期', newsLabel: '消息确认'
+    };
+    const recCardHtml = recommendationCardHtml(abStock, false);
+    const savedLabels = structuredClone(labels);
+    labels.unshift({ name: '异动测试池', stocks: [labelStockSnapshot(abStock)] });
+    activeLabel = '异动测试池';
+    renderLabels();
+    const favBadgeText = document.querySelector('#labelStocks [data-detail-code="688041"] .abnormal-badge')?.textContent?.trim() || '';
+    stocks = [abStock];
+    activeDetailCode = '688041';
+    detailHistoryCache.set('688041', {
+      history: [{ close: 90 }, { close: 95 }, { close: 100 }, { close: 112 }],
+      analysis: {
+        tradeDate: '2026-08-13', latestTradeDate: '2026-08-13', latestPrice: 112, score: 86, verdict: '可关注',
+        ma5: 105, ma10: 101, ma20: 97, ma30: 94, ma60: 89, maAlignment: '多头排列',
+        return5: 14, return20: 22, return60: 36, volume: '温和放量', volumeRatio: 3.3,
+        entry: '回踩确认介入', exit: '跌破MA10离场', entryWindow: '1-3日', exitWindow: '1-2周',
+        entryAssessment: { allowed: true, status: '突破确认', tone: 'positive', summary: '放量突破' }
+      }
+    });
+    renderDetailPanel();
+    renderHistoryAnalysis(abStock, detailHistoryCache.get('688041'));
+    const detailHeaderBadge = document.querySelector('#detailPanel [data-detail-abnormal-badge="688041"] .abnormal-badge')?.textContent?.trim() || '';
+    const detailAbnormalText = document.querySelector('#detailPanel [data-abnormal-panel-for="688041"]')?.innerText || '';
+    const detailMacroText = document.querySelector('#detailPanel .macro-leader-section')?.innerText || '';
+    labels = savedLabels;
+    activeLabel = labels[0]?.name || '';
+    return {
+      recHasYi: recCardHtml.includes('abnormal-badge') && recCardHtml.includes('>异<'),
+      favHasYi: favBadgeText === '异',
+      detailHasYi: detailHeaderBadge === '异',
+      detailPanelComplete: detailAbnormalText.includes('个股异动监测与详细说明数据') && detailAbnormalText.includes('大幅拉升异动') && detailAbnormalText.includes('主力大单抢筹异动') && detailMacroText.includes('大盘资金流向 · 市场情绪 · 模块与龙头身位联动')
+    };
+  })()`);
+  const abnormalUiUsable = abnormalUiState.recHasYi && abnormalUiState.favHasYi && abnormalUiState.detailHasYi && abnormalUiState.detailPanelComplete;
+  if (state.title !== '股票观察助手' || state.heading !== state.title || !state.hasApi || !state.stockContainer || state.statusFixed !== 'fixed' || state.focusAfterAdd !== 'searchInput' || state.focusAfterDelete !== 'searchInput' || !inputsUsable || !desktopLayoutUsable || !backToTopUsable || !multiLabelUsable || !detailUsable || !detailClickQuoteUsable || !marketUsable || !liveNewsUsable || !chartUsable || !simulationUsable || !labelModalUsable || !labelSortUsable || !labelRenameUsable || !favoriteChangeUsable || !labelListUsable || !reportUsable || !abnormalUiUsable || !browserReportUsable.title.includes('全局收盘报告') || !browserReportUsable.review || !browserReportUsable.plan || !browserReportUsable.terms || !browserReportUsable.hasRecommendation || reportLoadErrors.length || !state.fullMarketTaskState.status.includes('ERR_WORKER_OUT_OF_MEMORY') || state.fullMarketTaskState.button !== '恢复任务' || !state.fullMarketTaskState.commandUsable || errors.length) {
+    console.error(JSON.stringify({ state, checks: { inputsUsable, desktopLayoutUsable, backToTopUsable, multiLabelUsable, detailUsable, detailClickQuoteUsable, marketUsable, liveNewsUsable, chartUsable, simulationUsable, labelModalUsable, labelSortUsable, labelRenameUsable, favoriteChangeUsable, labelListUsable, reportUsable, abnormalUiUsable, abnormalUiState, browserReportUsable, reportLoadErrors }, errors }, null, 2));
     app.exit(1);
     return;
   }

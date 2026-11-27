@@ -591,3 +591,122 @@ test('信号徽章与周期徽章覆盖全量状态口径',()=>{
   assert.equal(context.horizonBadgeTone('中期'),'b-purple');
   assert.equal(context.horizonBadgeTone('长期'),'b-green');
 });
+
+
+test('个股详情策略名称汉化、前端六维诊断兜底与三维周期兜底完整可用',()=>{
+  const context=harness([
+    'humanStrategyName','stockHoldingPeriod','resolveClientHoldingProfile','resolveClientDiagnosis','investmentAnalysisHtml'
+  ],{
+    latestMarketOverview:{breadth:{up:3200,down:1700}},
+    escapeHtml:String,formatNumber:(v,d=2)=>typeof v==='number'?v.toFixed(d):'--',
+    formatPct:v=>typeof v==='number'?`${v>0?'+':''}${v.toFixed(2)}%`:'--',
+    yuan:v=>typeof v==='number'?`¥${v.toFixed(2)}`:'--',
+    money:v=>typeof v==='number'?`${(v/1e8).toFixed(2)}亿`:'--',
+    pctClass:v=>Number(v)>0?'up':Number(v)<0?'down':'neutral'
+  });
+  assert.equal(context.humanStrategyName('consolidation-breakout'),'横盘整理突破');
+  assert.equal(context.humanStrategyName('leader-reversal-shadow/base'),'龙头分歧回封（影子）·基础版');
+  const mockStock={code:'300750',name:'宁德时代',price:220,peRatio:22.5,mainNetInflow:3.2e8};
+  const mockResult={
+    analysis:{score:80,ma20:210,ma30:202,ma60:190,maAlignment:'多头排列',return5:3.2,return20:9.5,return60:18.4,volumeRatio:1.6,supportPrice:208},
+    financialAnalysis:{latestReport:'2026三季报',source:'测试财报',quality:{available:true,score:88,evidence:'ROE 21%'},hardRisks:[],
+      rows:[{report:'2026三季报',eps:2.1,epsGrowth:18,revenueGrowth:12,profitGrowth:20,roe:21,cashPerShare:3.4}]},
+    investmentAnalysis:{
+      canslim:{score:82,available:6,total:7,rawScore:70,availableMax:85,scope:'个股实时分析',dimensions:[
+        {key:'C',label:'当季盈利',available:true,score:13,max:15,evidence:'EPS稳增'}
+      ]},
+      value:{score:83,valuationScore:79,pe:22.5,pb:3.8,dcf:{evidence:'暂不计算DCF或目标价'},moat:{evidence:'人工核验'}}
+    },
+    riskProfile:{status:'clear',summary:'半年无减持解禁'}
+  };
+  const profile=context.resolveClientHoldingProfile(mockStock,mockResult);
+  assert.equal(profile.profiles.length,3);
+  const diag=context.resolveClientDiagnosis(mockStock,mockResult);
+  assert.equal(diag.dimensions.length,6);
+  assert.match(diag.boardRule,/创业板（创）/);
+  const html=context.investmentAnalysisHtml(mockResult);
+  assert.match(html,/CANSLIM 与价值质量分析/);
+  assert.match(html,/价值综合分/);
+});
+
+test('异动个股在推荐列表、收藏列表、个股详情均展示异标记并渲染异动详细说明数据',()=>{
+  const context=harness([
+    'escapeHtml','formatNumber','formatPct','yuan','money','metricValue','pctClass',
+    'stockBoardBadgeHtml','resolveStockAbnormalMovement','stockAbnormalBadgeHtml',
+    'recommendationIndustry','recommendationFactorText','recommendationCanslimText',
+    'badgeClass','horizonBadgeTone','recommendationCardHtml',
+    'stockHoldingPeriod','stockAnalysisScore','stockCanslimScore','scoreBadge','favoriteChangePct',
+    'stockTagValues','stockTagsHtml','favoriteIndexes','labelNamesForStock','stockLabelHtml','checked','isShortHorizonOverdue','stockCard',
+    'resolveClientModuleLeader','macroModuleLeaderHtml','abnormalMovementDetailHtml'
+  ],{
+    selected:new Set(),
+    labels:[],
+    detailHistoryCache:new Map(),
+    detailProfileCache:new Map(),
+    reliableIndustry:v=>v||'',
+    latestMarketOverview:{
+      breadth:{up:3600,down:1400},
+      turnover:1.45e12,
+      marketCapitalFlow:{available:true,state:'主力大幅净流入',tone:'positive',totalMainNetInflow:128e8,inflowSectorCount:54,totalSectorCount:86,inflowSectorRatioPct:62.8,styleBias:'双创成长领跑'},
+      marketSentiment:{available:true,cycle:'主升活跃期',score:79,positionCapPct:80,upRatioPct:72,openedLimitRate:14.2,routingAdvice:'围绕主线龙头做多'},
+      sectors:[{name:'半导体',changePct:3.4,rotationScore:86,mainNetInflow:18e8,capitalEstimated:false,capitalStale:false,upRatio:0.82,leader:'海光信息',
+        moduleLeaders:{momentumLeader:{code:'688041',name:'海光信息',changePct:11.2}}}]
+    }
+  });
+
+  const abnormalStock={
+    code:'688041',
+    name:'海光信息',
+    industry:'半导体',
+    sector:'半导体',
+    price:111.2,
+    prevClose:100,
+    open:104.2,
+    high:112.5,
+    low:103.8,
+    changePct:11.2,
+    amplitude:8.7,
+    snapshotVolumeRatio:3.4,
+    turnoverRate:9.6,
+    floatMarketCap:2500e8,
+    mainNetInflow:4.2e8,
+    mainNetPct:12.6,
+    signal:'突破确认',
+    signalScore:88,
+    score:88,
+    technicalScore:85,
+    holdingPeriod:'短期',
+    newsLabel:'消息确认',
+    moduleLeaderProfile:{available:true,isLeader:true,role:'板块领涨龙头',moduleName:'半导体',moduleStatus:'主线领涨模块'}
+  };
+
+  // 1. 推荐列表卡片包含 科 + 异 + 板块领涨龙头
+  const recHtml=context.recommendationCardHtml(abnormalStock,false);
+  assert.match(recHtml,/class="board-badge board-ke"[^>]*>科<\/span>/);
+  assert.match(recHtml,/class="board-badge abnormal-badge abnormal-bullish"[^>]*>异<\/span>/);
+  assert.match(recHtml,/板块领涨龙头/);
+  assert.match(recHtml,/异动提示：/);
+
+  // 2. 收藏列表紧凑卡片与主列表卡片均包含 异 标记
+  const favCompactHtml=context.stockCard(abnormalStock,true,false);
+  assert.match(favCompactHtml,/class="board-badge abnormal-badge abnormal-bullish"[^>]*>异<\/span>/);
+  const mainCardHtml=context.stockCard(abnormalStock,false,false);
+  assert.match(mainCardHtml,/class="board-badge abnormal-badge abnormal-bullish"[^>]*>异<\/span>/);
+
+  // 3. 常态股票不误标 异 标记
+  const calmStock={code:'600036',name:'招商银行',price:36.2,prevClose:36.0,open:36.05,high:36.35,low:35.95,changePct:0.56,amplitude:1.11,snapshotVolumeRatio:1.05,turnoverRate:0.65};
+  assert.equal(context.stockAbnormalBadgeHtml(calmStock),'');
+
+  // 4. 个股详情展示大盘资金/情绪/模块龙头全景及异动详细说明数据表
+  const macroHtml=context.macroModuleLeaderHtml(abnormalStock,{analysis:{}});
+  assert.match(macroHtml,/主力大幅净流入/);
+  assert.match(macroHtml,/主升活跃期/);
+  assert.match(macroHtml,/板块领涨龙头/);
+  const detailAbnormalHtml=context.abnormalMovementDetailHtml(abnormalStock,{history:[
+    {close:90},{close:94},{close:100},{close:111.2}
+  ],analysis:{}});
+  assert.match(detailAbnormalHtml,/个股异动监测与详细说明数据/);
+  assert.match(detailAbnormalHtml,/大幅拉升异动/);
+  assert.match(detailAbnormalHtml,/主力大单抢筹异动/);
+  assert.match(detailAbnormalHtml,/向上跳空不补缺口/);
+});
