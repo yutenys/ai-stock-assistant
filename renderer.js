@@ -221,7 +221,7 @@ function compactFavoriteStock(stock={}){
     'quoteObservedAt','source','fetchedAt','stale','technicalScore','score','signalScore','relevanceScore','canslim',
     'holdingProfile','holdingPeriod','marketSignal','newsLabel','recommendationModelVersion','signalId','planId','analysisId',
     'shortRebound','shortReboundSelection','recommendationTier','entryPermission','strategyDecision',
-    'abnormalMovement','moduleLeaderProfile',
+    'abnormalMovement','moduleLeaderProfile','dragonCore',
     'favoriteEntrySnapshotRef'];
   const compact = {};
   for(const field of fields) if(stock[field] !== undefined) compact[field] = stock[field];
@@ -431,6 +431,7 @@ function recommendationCanslimText(item){
 }
 
 function recommendationCardHtml(item, selectable=false){
+  if (!selectable && item.signal==='主升龙观察') return `<button class="market-row" data-market-recommendation="${escapeHtml(item.code)}"><span><b>${escapeHtml(item.name)}</b> ${escapeHtml(item.code)} ${dragonCoreHtml(item)} ${item.dragonCore?.competitionSlot ? '<span class="badge b-amber">同簇竞争</span>' : ''}</span><span>${yuan(item.price)} <b class="${pctClass(item.changePct)}">${formatPct(item.changePct)}</b></span></button>`;
   const industry = recommendationIndustry(item);
   const sectorLabel = item.factorAnalysis?.sectorProfile?.label || '板块待确认';
   const changeClass = Number.isFinite(item.changePct) ? pctClass(item.changePct) : 'neutral';
@@ -450,7 +451,8 @@ function recommendationCardHtml(item, selectable=false){
       : /^30[01]/.test(codeClean) ? '<span class="board-badge board-chuang" title="创业板（20%涨跌幅限制）">创</span>' : '';
   const abnormalObj = typeof resolveStockAbnormalMovement === 'function' ? resolveStockAbnormalMovement(item) : item.abnormalMovement;
   const abnormalBadge = typeof stockAbnormalBadgeHtml === 'function' ? stockAbnormalBadgeHtml(item)
-    : abnormalObj?.active ? `<span class="board-badge abnormal-badge abnormal-${escapeHtml(abnormalObj.direction || 'bullish')}" title="${escapeHtml(abnormalObj.summary || '盘口异动')}">异</span>` : '';
+    : (abnormalObj?.active && (abnormalObj?.policyOnly || abnormalObj?.schema === 'policy-risk-v1'))
+      ? `<span class="board-badge abnormal-badge ${abnormalObj.policyStatus === 'triggered' || abnormalObj.badgeTone === 'policy-triggered' ? 'abnormal-policy-triggered' : 'abnormal-policy-near'}" title="政策风控异动：${escapeHtml(abnormalObj.summary || '政策监控异动')}">异</span>` : '';
   const leaderBadge = item.moduleLeaderProfile?.isLeader
     ? `<span class="market-signal b-red" title="${escapeHtml(item.moduleLeaderProfile.summary || item.moduleLeaderProfile.role)}">${escapeHtml(item.moduleLeaderProfile.role)}</span>`
     : '';
@@ -462,8 +464,8 @@ function recommendationCardHtml(item, selectable=false){
   const horizonInline = item.holdingProfile?.profiles?.length === 3
     ? `<small class="horizon-inline-summary">三维周期：${item.holdingProfile.profiles.map(p => `${escapeHtml(p.label)}·${escapeHtml(p.rating || (p.qualified ? '适宜' : '观察'))}(${escapeHtml(p.score)})`).join(' ｜ ')}</small>`
     : '';
-  const abnormalInline = abnormalObj?.active
-    ? `<small class="abnormal-inline-summary">异动提示：${escapeHtml(abnormalObj.primaryType || '盘口异动')}${abnormalObj.signals?.[0]?.metric ? ` · ${escapeHtml(abnormalObj.signals[0].metric)}` : ''}</small>`
+  const abnormalInline = abnormalObj?.active && (abnormalObj?.policyOnly || abnormalObj?.schema === 'policy-risk-v1')
+    ? `<small class="abnormal-inline-summary">政策异动：${escapeHtml(abnormalObj.summary || abnormalObj.primaryType || '政策风控异动')}</small>`
     : '';
   const themeEvidence = (item.themeRegimes || []).slice(0,2).map(row => `${row.name}：${row.state}`).join('；');
   const content = `<span class="market-stock-content"><b class="market-stock-head"><span class="market-stock-name">${escapeHtml(item.name)}</span><span class="code">${escapeHtml(item.code)}</span>${boardBadge}${abnormalBadge}<span class="market-signal ${badgeClass(item.signal)}">${escapeHtml(item.signal || '待突破')}</span>${leaderBadge}${momentumBadge}${shortBadge}${intradayBadge}<span class="market-signal ${badgeClass(item.newsLabel)}">${escapeHtml(item.newsLabel || '消息中性')}</span><span class="market-signal ${horizonTone}">${escapeHtml(horizonText)}</span><span class="market-current-price">${yuan(item.price)}</span><span class="market-current-change ${changeClass}">${formatPct(item.changePct)}</span></b>
@@ -517,9 +519,11 @@ function renderMarketOverview(result){
       macroPulseNode.classList.remove('hidden');
       const sentTone = mSent?.tone === 'positive' ? 'b-green' : mSent?.tone === 'negative' ? 'b-red' : 'b-amber';
       const capTone = mCap?.tone === 'positive' ? 'b-green' : mCap?.tone === 'negative' ? 'b-red' : 'b-amber';
+      const gate = mSent?.strategyGate || null;
+      const gateTone = gate?.tone === 'positive' ? 'b-green' : gate?.tone === 'negative' ? 'b-red' : 'b-amber';
       macroPulseNode.innerHTML = `<div class="macro-pulse-row">
           <span>市场情绪周期</span>
-          <b class="badge ${sentTone}">${escapeHtml(mSent?.cycle || '待核验')}${mSent?.score != null ? ` · ${escapeHtml(mSent.score)}分` : ''}${mSent?.positionCapPct != null ? ` · 仓位≤${escapeHtml(mSent.positionCapPct)}%` : ''}</b>
+          <b class="badge ${sentTone}">${escapeHtml(mSent?.cycle || '待核验')}${mSent?.consecutiveClimaxDays >= 2 ? ` · 连潮${escapeHtml(mSent.consecutiveClimaxDays)}日` : ''}${mSent?.score != null ? ` · ${escapeHtml(mSent.score)}分` : ''}${mSent?.positionCapPct != null ? ` · 仓位≤${escapeHtml(mSent.positionCapPct)}%` : ''}</b>
         </div>
         ${mSent?.openedLimitRate != null || mSent?.up5 != null ? `<small class="macro-pulse-sub">${mSent.openedLimitRate != null ? `实时炸板率 ${escapeHtml(mSent.openedLimitRate)}%` : ''}${mSent.openedLimitRate != null && mSent.up5 != null ? ' · ' : ''}${mSent.up5 != null ? `大涨≥5% ${escapeHtml(mSent.up5)}家 / 大跌≤-5% ${escapeHtml(mSent.down5 ?? '--')}家` : ''}</small>` : ''}
         <div class="macro-pulse-row">
@@ -527,6 +531,11 @@ function renderMarketOverview(result){
           <b class="badge ${capTone}">${escapeHtml(mCap?.state || '待核验')}${mCap?.totalMainNetInflow != null ? ` · ${mCap.totalMainNetInflow >= 0 ? '+' : '-'}${money(Math.abs(mCap.totalMainNetInflow))}` : ''}</b>
         </div>
         ${mCap?.available ? `<small class="macro-pulse-sub">${escapeHtml(mCap.inflowSectorCount)}/${escapeHtml(mCap.totalSectorCount)}模块净流入(${escapeHtml(mCap.inflowSectorRatioPct)}%) · ${escapeHtml(mCap.styleBias || '均衡')}</small>` : ''}
+        ${gate ? `<div class="macro-pulse-row">
+          <span>策略总闸门</span>
+          <b class="badge ${gateTone}">${escapeHtml(gate.label)}${gate.allowMomentumNewEntry === false ? ' · 强势暂停' : gate.momentumQuota != null ? ` · 强势≤${escapeHtml(gate.momentumQuota)}只` : ''}</b>
+        </div>` : ''}
+        ${gate?.reason ? `<small class="macro-pulse-sub">${escapeHtml(gate.reason)}</small>` : ''}
         ${mSent?.routingAdvice ? `<small class="macro-pulse-advice"><b>推股路由：</b>${escapeHtml(mSent.routingAdvice)}</small>` : ''}`;
     }else{
       macroPulseNode.classList.add('hidden');
@@ -556,6 +565,9 @@ function renderMarketOverview(result){
     ${limits.observationReason ? `<div class="market-stocks"><small>${escapeHtml(limits.observationReason)}</small></div>` : ''}`;
   const recommendations = result.recommendations || [];
   const momentumRecommendations = result.momentumRecommendations || [];
+  const dragonWatch = result.refreshFailed ? [] : result.dragonWatch || [];
+  if ($('marketDragonWatch')) $('marketDragonWatch').innerHTML = dragonWatch.length
+    ? '<h4>主升龙观察 · 不追封板</h4>'+groupedRecommendationHtml(dragonWatch) : '';
   const shortReboundCandidates = result.shortReboundCandidates || [];
   const shortReboundWatchCandidates = result.shortReboundWatchCandidates || [];
   const shortReboundHistory = result.shortReboundHistory || [];
@@ -705,7 +717,7 @@ function renderMarketOverview(result){
   const newsReason = result.components?.news?.reason;
   $('marketNews').innerHTML = `<div class="market-stocks">${escapeHtml(newsReason || result.newsContext?.summary || '消息面暂不可用')}</div>${decisionNews.length ? `<div class="market-coverage">影响本轮判断：${escapeHtml(decisionNews.map(item => `${item.title}（${item.weightedScore > 0 ? '+' : ''}${item.weightedScore}）`).join('；'))}</div>` : ''}${marketNews.slice(0, 5).map(item => `<a class="market-news-row" href="#" data-market-news-link="${escapeHtml(safeHttpUrl(item.link))}">${escapeHtml(item.title)}<span>${escapeHtml(item.source || '')} · ${escapeHtml(item.publishedAt || '')}</span></a>`).join('')}`;
   document.querySelectorAll('[data-market-recommendation]').forEach(button => button.onclick = () => {
-    const item = [...recommendations, ...momentumRecommendations, ...shortReboundCandidates,
+    const item = [...recommendations, ...momentumRecommendations, ...dragonWatch, ...shortReboundCandidates,
       ...shortReboundWatchCandidates, ...shortReboundHistory].find(candidate => candidate.code === button.dataset.marketRecommendation);
     if(!item) return;
     cancelPendingSearch();
@@ -861,34 +873,44 @@ function stockBoardBadgeHtml(code){
 function resolveStockAbnormalMovement(stock, historyResult=null){
   const toFin = v => (v !== null && v !== undefined && v !== '' && Number.isFinite(Number(v))) ? Number(v) : null;
   const pctStr = v => v === null ? '--' : `${v > 0 ? '+' : ''}${v.toFixed(2)}%`;
+  const rnd = (v, d=2) => (v !== null && Number.isFinite(v)) ? Number(v.toFixed(d)) : null;
   const amtStr = v => {
     if(v === null) return '--';
     const abs = Math.abs(v);
     return abs >= 1e8 ? `${(abs / 1e8).toFixed(2)}亿` : abs >= 1e4 ? `${(abs / 1e4).toFixed(0)}万` : `${abs.toFixed(0)}元`;
   };
-  const fromAnalysis = historyResult?.analysis?.abnormalMovement || historyResult?.investmentAnalysis?.abnormalMovement;
-  const analysisFresh = !historyResult?.analysis?.tradeDate || !stock?.tradeDate || historyResult.analysis.tradeDate === stock.tradeDate;
-  if(fromAnalysis && typeof fromAnalysis === 'object' && Array.isArray(fromAnalysis.signals) && analysisFresh
-    && (toFin(stock?.mainNetInflow) === null || fromAnalysis.metrics?.mainNetInflow !== null)){
+  const isPolicyValid = obj => Boolean(obj && typeof obj === 'object' && (obj.policyOnly === true || obj.schema === 'policy-risk-v1') && obj.policy && typeof obj.policy === 'object');
+  const cleanCode = String(stock?.code || '').slice(-6);
+  const cachedHist = !historyResult && cleanCode && typeof detailHistoryCache !== 'undefined'
+    ? detailHistoryCache?.get?.(cleanCode) || null
+    : null;
+  const effectiveHistory = historyResult || cachedHist;
+  const fromAnalysis = effectiveHistory?.analysis?.abnormalMovement || effectiveHistory?.investmentAnalysis?.abnormalMovement;
+  const analysisFresh = !effectiveHistory?.analysis?.tradeDate || !stock?.tradeDate || effectiveHistory.analysis.tradeDate === stock.tradeDate;
+  if(isPolicyValid(fromAnalysis) && analysisFresh && (toFin(stock?.mainNetInflow) === null || fromAnalysis.metrics?.mainNetInflow !== null)){
     return fromAnalysis;
   }
-  if(!historyResult && stock?.abnormalMovement && typeof stock.abnormalMovement === 'object' && Array.isArray(stock.abnormalMovement.signals)
+  if(!historyResult && !(cachedHist?.history?.length) && isPolicyValid(stock?.abnormalMovement)
     && (!stock.tradeDate || !stock.abnormalMovement.tradeDate || stock.abnormalMovement.tradeDate === stock.tradeDate)){
     return stock.abnormalMovement;
   }
   const s = stock || {};
-  const a = historyResult?.analysis || s.analysis || {};
+  const a = effectiveHistory?.analysis || s.analysis || {};
   const clean = String(s.code || '').slice(-6);
+  const stockName = String(s.name || '');
+  const isST = /^(?:\*?ST|S\*ST|SST)/i.test(stockName.trim());
   const isKe = /^68[89]/.test(clean);
   const isChuang = /^30[01]/.test(clean);
   const isBj = /^(920|8|4)/.test(clean);
-  const boardName = isKe ? '科创板' : isChuang ? '创业板' : isBj ? '北交所' : '主板';
-  const limitPct = isBj ? 30 : (isKe || isChuang) ? 20 : 10;
+  const isSH = clean.startsWith('60') || isKe;
+  const boardName = isKe ? '科创板' : isChuang ? '创业板' : isBj ? '北交所' : (isSH ? '沪主板' : '深主板');
+  const limitPct = isBj ? 30 : (isKe || isChuang) ? 20 : (isST ? 5 : 10);
   const chaseCapPct = isBj ? 9 : (isKe || isChuang) ? 7 : 5;
-  const is20 = limitPct >= 20;
-  const surgeThreshold = is20 ? 10 : 6.5;
-  const ampThreshold = is20 ? 13 : 8.5;
-  const dev3dThreshold = is20 ? 30 : 20;
+  const threshold3 = isBj ? 40 : (isKe || isChuang) ? 30 : (isST ? 12 : 20);
+  const severe10Count = (isKe || isChuang || isBj) ? 3 : 4;
+  const benchmarkKey = isKe ? 'star' : isChuang ? 'chinext' : isBj ? 'bse' : (isSH ? 'shMain' : 'szMain');
+  const defaultBenchName = isKe ? '科创50' : isChuang ? '创业板综' : isBj ? '北证50' : (isSH ? '上证A指' : '深证A指');
+  const defaultProxyName = isKe || isChuang ? '创业板指' : (isSH || isBj) ? '上证指数' : '深证成指';
 
   const price = toFin(s.price ?? a.latestPrice);
   const changePct = toFin(s.changePct);
@@ -896,195 +918,247 @@ function resolveStockAbnormalMovement(stock, historyResult=null){
   const open = toFin(s.open);
   const high = toFin(s.high);
   const low = toFin(s.low);
-  const effChangePct = changePct ?? (price > 0 && prevClose > 0 ? Number(((price / prevClose - 1) * 100).toFixed(2)) : null);
-  const amplitude = toFin(s.amplitude) ?? (high > 0 && low > 0 && prevClose > 0 ? Number(((high - low) / prevClose * 100).toFixed(2)) : null);
+  const effChangePct = changePct ?? (price > 0 && prevClose > 0 ? rnd((price / prevClose - 1) * 100, 2) : null);
+  const amplitude = toFin(s.amplitude) ?? (high > 0 && low > 0 && prevClose > 0 ? rnd((high - low) / prevClose * 100, 2) : null);
   const volumeRatio = toFin(s.snapshotVolumeRatio ?? s.volumeRatio ?? a.volumeRatio ?? a.intradayCumulativeVolumeRatio);
   const turnoverRate = toFin(s.turnoverRate);
   const upperLimit = toFin(s.upperLimit);
   const lowerLimit = toFin(s.lowerLimit);
   const floatCap = toFin(s.floatMarketCap ?? s.totalMarketCap);
-  const curFlow = historyResult?.fundFlowPeriod?.current && !historyResult.fundFlowPeriod.current.estimated ? historyResult.fundFlowPeriod.current : null;
+  const curFlow = effectiveHistory?.fundFlowPeriod?.current && !effectiveHistory.fundFlowPeriod.current.estimated ? effectiveHistory.fundFlowPeriod.current : null;
   const mainNetInflow = toFin(curFlow?.mainNetInflow ?? (!s.fundFlowEstimated && s.fundFlowStatus !== 'stale' ? s.mainNetInflow : null));
   const mainNetPct = toFin(curFlow?.mainNetPct ?? (!s.fundFlowEstimated && s.fundFlowStatus !== 'stale' ? s.mainNetPct : null));
 
-  const maxGain = high > 0 && prevClose > 0 ? Number(((high / prevClose - 1) * 100).toFixed(2)) : null;
-  const maxDrop = low > 0 && prevClose > 0 ? Number(((low / prevClose - 1) * 100).toFixed(2)) : null;
-  const pullbackHigh = high > 0 && price > 0 && high >= price ? Number(((price / high - 1) * 100).toFixed(2)) : null;
-  const reboundLow = low > 0 && price > 0 && price >= low ? Number(((price / low - 1) * 100).toFixed(2)) : null;
-  const gapPct = open > 0 && prevClose > 0 ? Number(((open / prevClose - 1) * 100).toFixed(2)) : null;
+  const maxGain = high > 0 && prevClose > 0 ? rnd((high / prevClose - 1) * 100, 2) : null;
+  const maxDrop = low > 0 && prevClose > 0 ? rnd((low / prevClose - 1) * 100, 2) : null;
+  const pullbackHigh = high > 0 && price > 0 && high >= price ? rnd((price / high - 1) * 100, 2) : null;
+  const reboundLow = low > 0 && price > 0 && price >= low ? rnd((price / low - 1) * 100, 2) : null;
+  const gapPct = open > 0 && prevClose > 0 ? rnd((open / prevClose - 1) * 100, 2) : null;
 
-  let return3d = toFin(fromAnalysis?.metrics?.return3d);
-  let consecutiveLimitUps = Number(fromAnalysis?.metrics?.consecutiveLimitUps || 0);
-  const rows = Array.isArray(historyResult?.history) ? historyResult.history : null;
-  if(rows && rows.length >= 4){
-    const last = toFin(rows.at(-1)?.close), base3 = toFin(rows.at(-4)?.close);
-    if(last > 0 && base3 > 0) return3d = Number(((last / base3 - 1) * 100).toFixed(2));
-    consecutiveLimitUps = 0;
-    for(let idx = rows.length - 1; idx >= 1 && rows.length - idx <= 7; idx--){
-      const prev = toFin(rows[idx - 1]?.close), cur = toFin(rows[idx]?.close);
-      if(!(prev > 0) || !(cur > 0)) break;
-      if((cur / prev - 1) * 100 >= (is20 ? 19.3 : 9.6)) consecutiveLimitUps++;
-      else break;
+  // Build policy daily window
+  const rawBars = Array.isArray(effectiveHistory?.history) ? effectiveHistory.history.filter(b => b && toFin(b.close) > 0).map(b => ({date:String(b.date||'').slice(0,10), close:Number(b.close)})) : [];
+  const liveTradeDate = String(s.tradeDate || a.tradeDate || '').slice(0,10);
+  if(price > 0){
+    if(!rawBars.length && prevClose > 0){
+      rawBars.push({date:'', close:prevClose}, {date:liveTradeDate, close:price});
+    }else if(rawBars.length){
+      const last = rawBars[rawBars.length - 1];
+      if(!liveTradeDate || !last.date || liveTradeDate === last.date) rawBars[rawBars.length - 1] = {...last, date:liveTradeDate || last.date, close:price};
+      else if(liveTradeDate > last.date) rawBars.push({date:liveTradeDate, close:price});
     }
   }
+  const benchHist = effectiveHistory?.policyBenchmarkHistories?.[benchmarkKey] || (typeof latestMarketOverview !== 'undefined' ? latestMarketOverview?.policyBenchmarkHistories?.[benchmarkKey] : null);
+  const benchMap = benchHist?.dailyChangePctByDate || {};
+  const liveIdxs = (typeof latestMarketOverview !== 'undefined' && Array.isArray(latestMarketOverview?.indices)) ? latestMarketOverview.indices : [];
+  const resolveLiveIdx = () => {
+    if(!liveIdxs.length) return null;
+    if(benchmarkKey === 'shMain' || benchmarkKey === 'bse') return toFin(liveIdxs.find(r => /000002|000001|上证/.test(`${r?.code||''}${r?.name||''}`))?.changePct);
+    if(benchmarkKey === 'szMain') return toFin(liveIdxs.find(r => /399107|399001|深证/.test(`${r?.code||''}${r?.name||''}`))?.changePct);
+    return toFin(liveIdxs.find(r => /399102|000688|399006|创业|科创/.test(`${r?.code||''}${r?.name||''}`))?.changePct);
+  };
+  const liveIdxPct = resolveLiveIdx();
+  let benchMatchCount = 0;
+  const daily = [];
+  for(let i = Math.max(1, rawBars.length - 32); i < rawBars.length; i++){
+    const prev = rawBars[i - 1]?.close, cur = rawBars[i]?.close;
+    if(!(prev > 0) || !(cur > 0)) continue;
+    const d = rawBars[i]?.date || '';
+    const sp = (cur / prev - 1) * 100;
+    let ip = d && toFin(benchMap[d]) !== null ? Number(benchMap[d]) : null;
+    if(ip === null && i === rawBars.length - 1 && liveIdxPct !== null && (!liveTradeDate || !d || d === liveTradeDate)) ip = liveIdxPct;
+    if(ip !== null) benchMatchCount++;
+    else ip = 0;
+    daily.push({date:d, close:cur, prevClose:prev, stockPct:sp, indexPct:ip, devPct:sp - ip});
+  }
+  if(!daily.length && effChangePct !== null){
+    const ip = liveIdxPct !== null ? liveIdxPct : 0;
+    if(liveIdxPct !== null) benchMatchCount++;
+    daily.push({date:liveTradeDate, close:price || 0, prevClose:prevClose || 0, stockPct:effChangePct, indexPct:ip, devPct:effChangePct - ip});
+  }
 
-  const signals = [];
-  const atUpper = upperLimit > 0 && price > 0 && Math.abs(price - upperLimit) < 0.005 && (effChangePct ?? 0) > 4.5;
+  const calcWindow = sl => {
+    if(!sl.length) return {sCum:0, iCum:0, dev:0};
+    const sCum = (sl.reduce((acc, x) => acc * (1 + x.stockPct / 100), 1) - 1) * 100;
+    const iCum = (sl.reduce((acc, x) => acc * (1 + x.indexPct / 100), 1) - 1) * 100;
+    return {sCum, iCum, dev:sCum - iCum};
+  };
+  const calcReq = (sBase, iBase, target) => {
+    const denom = 1 + sBase / 100;
+    return denom > 0.01 ? rnd((((1 + iBase / 100 + target / 100) / denom) - 1) * 100, 2) : null;
+  };
+  const calcBoards = req => (req !== null && Number.isFinite(req) && req > 0) ? rnd(Math.log(1 + req / 100) / Math.log(1 + limitPct / 100), 1) : 0;
+
+  const n = daily.length;
+  const latestBar = n ? daily[n - 1] : null;
+  const latestClose = latestBar?.close || price || null;
+  const todayPrevClose = latestBar?.prevClose || prevClose || null;
+  const todayStockPct = latestBar ? latestBar.stockPct : (effChangePct ?? 0);
+  const todayIndexPct = latestBar ? latestBar.indexPct : (liveIdxPct ?? 0);
+
+  const d3 = calcWindow(daily.slice(-3));
+  const d2 = calcWindow(daily.slice(-2));
+  const d2Prior = calcWindow(daily.slice(Math.max(0, n - 3), Math.max(0, n - 1)));
+  const dev3 = rnd(d3.dev, 2) ?? 0;
+  const dev2 = rnd(d2.dev, 2) ?? 0;
+  const triggered3Up = n >= 1 && dev3 >= threshold3;
+  const triggered3Down = n >= 1 && dev3 <= -threshold3;
+  const triggered3 = triggered3Up || triggered3Down;
+
+  const todayTargetUpPct = calcReq(d2Prior.sCum, ((1 + d2Prior.iCum / 100) * (1 + todayIndexPct / 100) - 1) * 100, threshold3);
+  const todayRemainUpPct = todayTargetUpPct !== null ? rnd(todayTargetUpPct - todayStockPct, 2) : null;
+  const todayTriggerUpPrice = todayPrevClose && todayTargetUpPct !== null ? rnd(todayPrevClose * (1 + todayTargetUpPct / 100), 2) : null;
+
+  const nextDayTriggerUpPct = calcReq(d2.sCum, d2.iCum, threshold3);
+  const nextDayTriggerDownPct = calcReq(d2.sCum, d2.iCum, -threshold3);
+  const nextDayTriggerUpPrice = latestClose && nextDayTriggerUpPct !== null ? rnd(latestClose * (1 + nextDayTriggerUpPct / 100), 2) : null;
+  const nextDayTriggerDownPrice = latestClose && nextDayTriggerDownPct !== null ? rnd(latestClose * (1 + nextDayTriggerDownPct / 100), 2) : null;
+  const near3Up = !triggered3 && nextDayTriggerUpPct !== null && nextDayTriggerUpPct > 0 && nextDayTriggerUpPct <= limitPct;
+  const near3Down = !triggered3 && nextDayTriggerDownPct !== null && nextDayTriggerDownPct < 0 && Math.abs(nextDayTriggerDownPct) <= limitPct;
+
+  const slice10 = daily.slice(-10);
+  let triggers10Up = 0, triggers10Down = 0, upSeg = 0, dnSeg = 0;
+  for(let i = 0; i < slice10.length; i++){
+    if(calcWindow(slice10.slice(Math.max(upSeg, i - 2), i + 1)).dev >= threshold3){ triggers10Up++; upSeg = i + 1; }
+    if(calcWindow(slice10.slice(Math.max(dnSeg, i - 2), i + 1)).dev <= -threshold3){ triggers10Down++; dnSeg = i + 1; }
+  }
+  const maxTriggers10 = Math.max(triggers10Up, triggers10Down);
+  const triggeredSev10Count = maxTriggers10 >= severe10Count;
+
+  const d10 = calcWindow(slice10), d9 = calcWindow(daily.slice(-9));
+  const dev10 = rnd(d10.dev, 2) ?? 0;
+  const triggeredSev10Up = dev10 >= 100, triggeredSev10Down = dev10 <= -50;
+  const nextDaySev10UpPct = calcReq(d9.sCum, d9.iCum, 100);
+  const nextDaySev10UpPrice = latestClose && nextDaySev10UpPct !== null ? rnd(latestClose * (1 + nextDaySev10UpPct / 100), 2) : null;
+  const sev10UpBoardsLeft = calcBoards(nextDaySev10UpPct);
+
+  const d30 = calcWindow(daily.slice(-30)), d29 = calcWindow(daily.slice(-29));
+  const dev30 = rnd(d30.dev, 2) ?? 0;
+  const triggeredSev30Up = dev30 >= 200, triggeredSev30Down = dev30 <= -70;
+  const nextDaySev30UpPct = calcReq(d29.sCum, d29.iCum, 200);
+  const nextDaySev30UpPrice = latestClose && nextDaySev30UpPct !== null ? rnd(latestClose * (1 + nextDaySev30UpPct / 100), 2) : null;
+  const sev30UpBoardsLeft = calcBoards(nextDaySev30UpPct);
+
+  const isSevereTriggered = triggeredSev10Up || triggeredSev10Down || triggeredSev10Count || triggeredSev30Up || triggeredSev30Down;
+  const isTriggered = isSevereTriggered || triggered3;
+  const nearSev10 = !isSevereTriggered && ((nextDaySev10UpPct !== null && nextDaySev10UpPct > 0 && sev10UpBoardsLeft <= 3) || (severe10Count - maxTriggers10 === 1 && near3Up));
+  const nearSev30 = !isSevereTriggered && nextDaySev30UpPct !== null && nextDaySev30UpPct > 0 && sev30UpBoardsLeft <= 3;
+  const isNear = !isTriggered && (near3Up || near3Down || nearSev10 || nearSev30);
+
+  const policyStatus = isTriggered ? 'triggered' : isNear ? 'near' : 'normal';
+  const badgeActive = isTriggered || isNear;
+  const badgeTone = isTriggered ? 'policy-triggered' : isNear ? 'policy-near' : 'none';
+  const benchmarkName = benchHist?.name || (liveIdxPct !== null ? `${defaultProxyName}(实时代理)` : `${defaultBenchName}(缺日线按0%计)`);
+  const primaryType = isSevereTriggered ? '已触发交易所严重异常波动'
+    : triggered3Up ? '已触发3日上涨政策异动'
+      : triggered3Down ? '已触发3日下跌政策异动'
+        : near3Up ? '临近3日上涨政策异动（1板内）'
+          : near3Down ? '临近3日下跌政策异动（1板内）'
+            : (nearSev10 || nearSev30) ? '临近严重异常波动监管线' : '未触发政策监控异动';
+  const nextUpDesc = nextDayTriggerUpPct === null ? '样本不足暂不可测算'
+    : nextDayTriggerUpPct <= 0 ? `已越过+3日线（按2日偏离${pctStr(dev2)}测算，次日不跌超${Math.abs(nextDayTriggerUpPct).toFixed(2)}%仍满足触发条件）`
+      : `次日再涨 +${nextDayTriggerUpPct.toFixed(2)}%${nextDayTriggerUpPrice ? `（目标价 ¥${nextDayTriggerUpPrice.toFixed(2)}）` : ''}即触发`;
+  const todayRemainText = !triggered3 && todayRemainUpPct !== null && todayRemainUpPct > 0 && todayRemainUpPct <= limitPct
+    ? `今日收盘若再拉升 +${todayRemainUpPct.toFixed(2)}%${todayTriggerUpPrice ? `（¥${todayTriggerUpPrice.toFixed(2)}）` : ''}即触发；` : '';
+  const sev10RemainText = triggeredSev10Up ? '已触发10日+100%严重异动'
+    : nextDaySev10UpPct !== null ? `距10日+100%严重异动差 ${nextDaySev10UpPct >= 0 ? '+' : ''}${nextDaySev10UpPct.toFixed(1)}%（约 ${sev10UpBoardsLeft} 个涨停）` : '待补充';
+  const sev30RemainText = triggeredSev30Up ? '已触发30日+200%严重异动'
+    : nextDaySev30UpPct !== null ? `距30日+200%严重异动差 ${nextDaySev30UpPct >= 0 ? '+' : ''}${nextDaySev30UpPct.toFixed(1)}%（约 ${sev30UpBoardsLeft} 个涨停）` : '待补充';
+  const distanceSummary = policyStatus === 'triggered'
+    ? `【${primaryType}】${boardName}近3日偏离 ${pctStr(dev3)}（阈值 ±${threshold3}%）；按滚动2日偏离 ${pctStr(dev2)} 测算，${nextUpDesc}；${sev10RemainText}`
+    : policyStatus === 'near'
+      ? `【政策异动临近预警】${boardName}近3日偏离 ${pctStr(dev3)}（阈值 ±${threshold3}%），${todayRemainText}${near3Down && !near3Up ? `次日再跌 ${nextDayTriggerDownPct.toFixed(2)}%（¥${nextDayTriggerDownPrice?.toFixed(2) ?? '--'}）即触发下跌异动` : nextUpDesc}；${sev10RemainText}`
+      : `未触发政策监控异动（${boardName}3日偏离 ${pctStr(dev3)} / 阈值 ±${threshold3}%）；${nextUpDesc}；${sev10RemainText}`;
+  const tPlusOneRisk = policyStatus === 'triggered'
+    ? `该股已触发${boardName}政策风控异动监控（${primaryType}）！短期易引发重点监控或高位剧烈分歧，A股T+1严格控制追高仓位`
+    : policyStatus === 'near'
+      ? `距离触发${boardName}政策监控异动不足 1 个涨停板（${nextUpDesc}），谨防触线前兑现回落`
+      : `当前距${boardName} 3日/10日/30日政策风控异动红线尚有空间（${nextUpDesc}），无监管异动掣肘`;
+
+  const signals = badgeActive ? [{
+    code: policyStatus === 'triggered' ? 'policy-anomaly-triggered' : 'policy-anomaly-near',
+    category: '政策风控',
+    label: primaryType,
+    tone: policyStatus === 'triggered' ? 'negative' : 'warning',
+    metric: `3日偏离 ${pctStr(dev3)} · ${nextUpDesc}`,
+    threshold: `${boardName} 3日±${threshold3}% / 10日+100%,-50% / 30日+200%,-70%`,
+    implication: tPlusOneRisk
+  }] : [];
+  const rules = [
+    { key:'dev3', label:'连续3日异常波动', benchmark:`${benchmarkName}${benchMatchCount ? '' : '(缺日线按绝对涨跌)'}`, measured:`${pctStr(dev3)}（近2日 ${pctStr(dev2)}）`, threshold:`±${threshold3}%`, distanceText:triggered3 ? `已触发（超出 ${rnd(Math.abs(dev3) - threshold3, 2)}%） · ${nextUpDesc}` : `${todayRemainText}${nextUpDesc}`, triggered:triggered3, near:near3Up || near3Down },
+    { key:'count10', label:'10日同向异动次数', benchmark:`${boardName}规则（${severe10Count}次封顶）`, measured:`上涨 ${triggers10Up} 次 / 下跌 ${triggers10Down} 次`, threshold:`≥${severe10Count} 次触发严重异动`, distanceText:triggeredSev10Count ? '已触发严重异动' : `还差 ${severe10Count - maxTriggers10} 次同向3日异动`, triggered:triggeredSev10Count, near:severe10Count - maxTriggers10 === 1 },
+    { key:'dev10', label:'连续10日严重异动', benchmark:benchmarkName, measured:`${pctStr(dev10)}`, threshold:'+100% / -50%', distanceText:`${sev10RemainText}${nextDaySev10UpPrice ? `（约 ¥${nextDaySev10UpPrice.toFixed(2)}）` : ''}`, triggered:triggeredSev10Up || triggeredSev10Down, near:nearSev10 },
+    { key:'dev30', label:'连续30日严重异动', benchmark:benchmarkName, measured:`${pctStr(dev30)}`, threshold:'+200% / -70%', distanceText:`${sev30RemainText}${nextDaySev30UpPrice ? `（约 ¥${nextDaySev30UpPrice.toFixed(2)}）` : ''}`, triggered:triggeredSev30Up || triggeredSev30Down, near:nearSev30 }
+  ];
+
+  // 辅助盘口特征（不触发 异 徽标，仅保留风控拦截与详情备注）
+  const tapeSignals = [];
   const touchedUpper = upperLimit > 0 && high > 0 && high >= upperLimit - 0.005 && (maxGain ?? 0) > 4.5;
-  const atLower = lowerLimit > 0 && price > 0 && Math.abs(price - lowerLimit) < 0.005 && (effChangePct ?? 0) < -4.5;
-  const touchedLower = lowerLimit > 0 && low > 0 && low <= lowerLimit + 0.005 && (maxDrop ?? 0) < -4.5;
-
-  if(atUpper){
-    signals.push({code:'limit-up-sealed', category:'盘口涨跌', label:consecutiveLimitUps >= 2 ? `${consecutiveLimitUps}连板涨停异动` : '封死涨停异动', tone:'positive',
-      metric:`现价 ¥${price.toFixed(2)}（${pctStr(effChangePct)}，封涨停 ¥${upperLimit.toFixed(2)}）`, threshold:`${boardName}涨停板 +${limitPct}%`,
-      implication:'买盘封单极强；A股T+1制度下未先手不盲目排高位烂板，防当日炸板锁仓'});
-  }else if(touchedUpper && pullbackHigh !== null && pullbackHigh <= -1.5){
-    signals.push({code:'broken-limit-up', category:'盘口涨跌', label:'涨停炸板回落', tone:'negative',
-      metric:`最高触及涨停 ¥${high.toFixed(2)} 后回落 ${pullbackHigh.toFixed(2)}%（现涨 ${pctStr(effChangePct)}）`, threshold:'盘中触板后开板回撤≥1.5%',
-      implication:'高位筹码集中派发导致炸板分歧，T+1当日追入面临日内浮亏+次日低开双杀，严禁接盘'});
-  }else if(effChangePct !== null && effChangePct >= surgeThreshold){
-    signals.push({code:'sharp-surge', category:'盘口涨跌', label:'大幅拉升异动', tone:'positive',
-      metric:`当日大涨 ${pctStr(effChangePct)}${maxGain !== null ? `（最高 ${pctStr(maxGain)}）` : ''}`, threshold:`${boardName}单日涨幅≥+${surgeThreshold}%`,
-      implication:`已超${boardName}T+1安全追涨线（+${chaseCapPct}%），仅宜持筹锁利或等次日缩量回踩`});
-  }
-
-  if(atLower){
-    signals.push({code:'limit-down-sealed', category:'盘口涨跌', label:'封死跌停异动', tone:'negative',
-      metric:`现价 ¥${price.toFixed(2)}（${pctStr(effChangePct)}，封死跌停）`, threshold:`${boardName}跌停板 -${limitPct}%`,
-      implication:'恐慌情绪宣泄流动性缺失，严禁盲目抄底撬板'});
-  }else if(touchedLower && reboundLow !== null && reboundLow >= 2.5){
-    signals.push({code:'limit-down-rebound', category:'盘口涨跌', label:'触及跌停翘板异动', tone:'warning',
-      metric:`最低触及跌停 ¥${low.toFixed(2)} 后拉升 +${reboundLow.toFixed(2)}%`, threshold:'触及跌停后拉升≥2.5%',
-      implication:'超短资金博弈翘板，多空分歧剧烈，未站稳MA5前不重仓抄底'});
-  }else if(effChangePct !== null && effChangePct <= -surgeThreshold){
-    signals.push({code:'sharp-plunge', category:'盘口涨跌', label:'大幅杀跌异动', tone:'negative',
-      metric:`当日大跌 ${pctStr(effChangePct)}`, threshold:`${boardName}单日跌幅≤-${surgeThreshold}%`,
-      implication:'空头集中砸盘破位风险高，T+1当日买入无法止损纠错，须等待缩量企稳'});
-  }
-
   const baseFloor = open > 0 && prevClose > 0 ? Math.min(open, prevClose) : prevClose;
   const isFadeTrap = !touchedUpper && price > 0 && high > price && prevClose > 0 && maxGain >= 4.5 && baseFloor > 0 && (high - baseFloor) > 0 && (high - price) / (high - baseFloor) >= 0.4;
-  if(isFadeTrap){
-    signals.push({code:'intraday-fade-trap', category:'日内形态', label:'冲高回落长上影', tone:'negative',
-      metric:`最高冲至 ${pctStr(maxGain)}，现回落至 ${pctStr(effChangePct)}（较日高回撤 ${pullbackHigh !== null ? pullbackHigh.toFixed(2) + '%' : '--'}）`, threshold:'冲高≥+4.5%且回吐日内涨幅≥40%',
-      implication:'上方抛压沉重或主力拉高派发，T+1次日低开率极高，严禁日内追高'});
-  }
-  if(maxDrop !== null && maxDrop <= -3.5 && reboundLow !== null && reboundLow >= 5 && high > low && (price - low) / (high - low) >= 0.75){
-    signals.push({code:'deep-v-reversal', category:'日内形态', label:'探底深V承接异动', tone:'positive',
-      metric:`盘中下探 ${pctStr(maxDrop)} 后自低点拉升 +${reboundLow.toFixed(2)}% 收于高位`, threshold:'下探≤-3.5%后深V拉升≥+5%',
-      implication:'恐慌抛盘被大资金主动承接，分歧转一致信号明确，关注次日承接'});
-  }
-  if(gapPct !== null && gapPct >= 3.5 && low > 0 && prevClose > 0 && low > prevClose * 1.005){
-    signals.push({code:'bullish-gap-unfilled', category:'日内形态', label:'向上跳空不补缺口', tone:'positive',
-      metric:`今开跳空 +${gapPct.toFixed(2)}%，最低 ¥${low.toFixed(2)} 未回补昨收 ¥${prevClose.toFixed(2)}`, threshold:'高开≥+3.5%且全天缺口不补',
-      implication:'跳空缺口构成强势支撑带，守住缺口上沿偏多对待'});
-  }else if(gapPct !== null && gapPct <= -3.5 && high > 0 && prevClose > 0 && high < prevClose * 0.995){
-    signals.push({code:'bearish-gap-unfilled', category:'日内形态', label:'向下跳空缺口压制', tone:'negative',
-      metric:`今开低开 ${gapPct.toFixed(2)}%，最高 ¥${high.toFixed(2)} 未能回补缺口`, threshold:'低开≤-3.5%且全天不补',
-      implication:'跳空破位压制明显，未回补缺口前严禁逆势抄底'});
-  }
-  if(amplitude !== null && amplitude >= ampThreshold){
-    signals.push({code:'high-amplitude-swing', category:'日内形态', label:'日内巨幅震荡', tone:(effChangePct ?? 0) >= 2 && (pullbackHigh ?? 0) > -3 ? 'warning' : 'negative',
-      metric:`日内振幅达 ${amplitude.toFixed(2)}%`, threshold:`${boardName}日内振幅≥${ampThreshold}%`,
-      implication:'日内筹码剧烈换手分歧放大，需结合主力净流向辨别洗盘与出货'});
-  }
-
-  if(volumeRatio !== null && volumeRatio >= 2.8){
-    const explosive = volumeRatio >= 4.2;
-    const bullishVol = !explosive && (effChangePct ?? 0) >= 0.5 && (effChangePct ?? 0) <= chaseCapPct && !isFadeTrap;
-    signals.push({code:explosive ? 'explosive-volume' : 'volume-expansion-anomaly', category:'量能换手', label:explosive ? '爆量天量异动' : '显著放量异动',
-      tone:bullishVol ? 'positive' : 'warning',
-      metric:`实时量比 ${volumeRatio.toFixed(2)} 倍${turnoverRate !== null ? `（换手 ${turnoverRate.toFixed(2)}%）` : ''}`, threshold:explosive ? '量比≥4.2倍（爆量警戒）' : '量比≥2.8倍（显著放量）',
-      implication:bullishVol ? '温和放量配合股价走强，增量资金进场明确' : explosive ? '单日爆量谨防短线买盘透支或高位对倒派发' : '量能显著异动放大，观察收盘能否站稳均价线'});
-  }
-  const turnCap = floatCap !== null && floatCap >= 200e8 ? 8 : 14;
-  if(turnoverRate !== null && turnoverRate >= turnCap){
-    signals.push({code:'high-turnover-anomaly', category:'量能换手', label:turnoverRate >= 22 ? '超高换手博弈异动' : '高换手活跃异动',
-      tone:turnoverRate >= 22 ? 'warning' : (effChangePct ?? 0) >= 0 ? 'positive' : 'negative',
-      metric:`当日换手率 ${turnoverRate.toFixed(2)}%${floatCap ? `（流通市值 ${amtStr(floatCap)}）` : ''}`, threshold:floatCap >= 200e8 ? '大容量股换手≥8%' : '换手率≥14%',
-      implication:turnoverRate >= 22 ? '游资筹码剧烈博弈，次日溢价分化极大' : '交投显著活跃，大容量股高换手常伴随主力级别调仓'});
-  }
-
+  if(upperLimit > 0 && price > 0 && Math.abs(price - upperLimit) < 0.005 && (effChangePct ?? 0) > 4.5) tapeSignals.push({code:'limit-up-sealed', label:'封死涨停', tone:'positive', metric:`¥${price.toFixed(2)}`});
+  else if(touchedUpper && pullbackHigh !== null && pullbackHigh <= -1.5) tapeSignals.push({code:'broken-limit-up', label:'涨停炸板回落', tone:'negative', metric:`回撤 ${pullbackHigh.toFixed(2)}%`});
+  if(isFadeTrap) tapeSignals.push({code:'intraday-fade-trap', label:'冲高回落长上影', tone:'negative', metric:`回撤 ${pullbackHigh !== null ? pullbackHigh.toFixed(2) + '%' : '--'}`});
+  if(volumeRatio !== null && volumeRatio >= 2.8) tapeSignals.push({code:volumeRatio >= 4.2 ? 'explosive-volume' : 'volume-expansion-anomaly', label:volumeRatio >= 4.2 ? '爆量天量' : '显著放量', tone:'warning', metric:`量比 ${volumeRatio.toFixed(2)}倍`});
   if(mainNetInflow !== null && mainNetPct !== null){
-    if((mainNetInflow >= 8000e4 && mainNetPct >= 10) || (mainNetInflow >= 2e8 && mainNetPct >= 7)){
-      signals.push({code:'main-capital-grab', category:'资金异动', label:'主力大单抢筹异动', tone:'positive',
-        metric:`主力净流入 +${amtStr(mainNetInflow)}（净占比 +${mainNetPct.toFixed(2)}%）`, threshold:'净流入≥8000万且净占比≥10%（或≥2亿且≥7%）',
-        implication:'主力大单主动扫货力度极强，低位或突破位出现时短中期胜率高'});
-    }else if((effChangePct ?? 0) <= -1.8 && mainNetInflow >= 3000e4 && mainNetPct >= 6){
-      signals.push({code:'contrarian-accumulation', category:'资金异动', label:'下跌逆势吸筹异动', tone:'positive',
-        metric:`股价回调 ${pctStr(effChangePct)}，主力净流入 +${amtStr(mainNetInflow)}（+${mainNetPct.toFixed(2)}%）`, threshold:'跌≤-1.8%但主力净流入≥3000万且≥+6%',
-        implication:'恐慌割肉盘被大单暗中吸纳，典型洗盘低吸特征'});
-    }else if((effChangePct ?? 0) >= 2 && mainNetInflow <= -4000e4 && mainNetPct <= -6){
-      signals.push({code:'pump-and-dump-divergence', category:'资金异动', label:'拉高出货背离异动', tone:'negative',
-        metric:`股价涨 ${pctStr(effChangePct)}，主力却净流出 -${amtStr(mainNetInflow)}（${mainNetPct.toFixed(2)}%）`, threshold:'涨≥+2%但主力净流出≥4000万且≤-6%',
-        implication:'散户追涨接盘而主力大单趁拉高派发，典型T+1诱多背离陷阱，坚决回避'});
-    }else if((mainNetInflow <= -1e8 && mainNetPct <= -10) || (mainNetInflow <= -2.5e8 && mainNetPct <= -7)){
-      signals.push({code:'main-capital-exodus', category:'资金异动', label:'主力大额出逃异动', tone:'negative',
-        metric:`主力净流出 -${amtStr(mainNetInflow)}（净占比 ${mainNetPct.toFixed(2)}%）`, threshold:'净流出≥1亿且净占比≤-10%',
-        implication:'大资金集中撤退，次日与5日继续承压概率极高，一票否决买入'});
-    }
+    if((mainNetInflow >= 8000e4 && mainNetPct >= 10) || (mainNetInflow >= 2e8 && mainNetPct >= 7)) tapeSignals.push({code:'main-capital-grab', label:'主力大单抢筹', tone:'positive', metric:`+${amtStr(mainNetInflow)}(+${mainNetPct.toFixed(2)}%)`});
+    else if((effChangePct ?? 0) >= 2 && mainNetInflow <= -4000e4 && mainNetPct <= -6) tapeSignals.push({code:'pump-and-dump-divergence', label:'拉高出货背离', tone:'negative', metric:`-${amtStr(mainNetInflow)}(${mainNetPct.toFixed(2)}%)`});
+    else if((mainNetInflow <= -1e8 && mainNetPct <= -10) || (mainNetInflow <= -2.5e8 && mainNetPct <= -7)) tapeSignals.push({code:'main-capital-exodus', label:'主力大额出逃', tone:'negative', metric:`-${amtStr(mainNetInflow)}(${mainNetPct.toFixed(2)}%)`});
   }
-
-  if(return3d !== null && Math.abs(return3d) >= dev3dThreshold){
-    signals.push({code:return3d > 0 ? 'three-day-up-deviation' : 'three-day-down-deviation', category:'阶段偏离',
-      label:return3d > 0 ? '3日涨幅异常波动偏离' : '3日跌幅异常波动偏离', tone:return3d > 0 ? 'warning' : 'negative',
-      metric:`近3个交易日累计涨跌 ${pctStr(return3d)}`, threshold:`${boardName}近3日涨跌达±${dev3dThreshold}%`,
-      implication:return3d > 0 ? '进入异常波动高获利盘区，警惕高位分歧兑现' : '连续急跌惯性未消，未见放量止跌前严禁接刀'});
-  }
-  const bo = a.consolidationBreakout || s.consolidationBreakout;
-  if(bo?.breakoutConfirmed && (volumeRatio ?? 0) >= 1.8 && (effChangePct ?? 0) >= 2){
-    signals.push({code:'box-breakout-anomaly', category:'阶段偏离', label:'横盘箱体放量突破异动', tone:'positive',
-      metric:`放量突破 ${bo.boxDays || 20} 日箱顶 ¥${Number(bo.boxHigh || 0).toFixed(2)}（量比 ${(volumeRatio || 0).toFixed(2)}）`, threshold:'收盘突破箱顶且量比≥1.8倍',
-      implication:'箱体蓄势向上变盘信号，优先关注站稳确认与回踩支撑买点'});
-  }
-
-  const pos = signals.filter(x => x.tone === 'positive').length;
-  const neg = signals.filter(x => x.tone === 'negative').length;
-  const warn = signals.filter(x => x.tone === 'warning').length;
-  const active = signals.length > 0;
-  const direction = !active ? 'neutral' : pos > 0 && neg === 0 && warn === 0 ? 'bullish' : neg > 0 && pos === 0 ? 'bearish' : pos > 0 && neg > 0 ? 'divergent' : pos > warn ? 'bullish' : 'divergent';
-  const primarySignal = signals.find(x => x.tone === 'negative') && direction !== 'bullish' ? signals.find(x => x.tone === 'negative') : signals[0] || null;
-  const primaryType = primarySignal ? primarySignal.label : '常态波动';
-  const hardBearishAnomaly = signals.some(x => ['broken-limit-up','pump-and-dump-divergence','main-capital-exodus','limit-down-sealed','intraday-fade-trap','bearish-gap-unfilled'].includes(x.code));
-  let scoreAdjustment = 0;
-  for(const sig of signals){
-    if(sig.code === 'main-capital-grab') scoreAdjustment += 5;
-    else if(sig.code === 'contrarian-accumulation' || sig.code === 'box-breakout-anomaly') scoreAdjustment += 4;
-    else if(sig.code === 'deep-v-reversal' || sig.code === 'bullish-gap-unfilled' || (sig.code === 'volume-expansion-anomaly' && sig.tone === 'positive')) scoreAdjustment += 3;
-    else if(sig.code === 'broken-limit-up') scoreAdjustment -= 16;
-    else if(sig.code === 'pump-and-dump-divergence' || sig.code === 'main-capital-exodus') scoreAdjustment -= 14;
-    else if(['intraday-fade-trap','limit-down-sealed','bearish-gap-unfilled'].includes(sig.code)) scoreAdjustment -= 12;
-    else if(['sharp-plunge','three-day-down-deviation'].includes(sig.code)) scoreAdjustment -= 10;
-    else if(['explosive-volume','three-day-up-deviation'].includes(sig.code)) scoreAdjustment -= 5;
-  }
-  scoreAdjustment = Math.max(-18, Math.min(8, scoreAdjustment));
-  const tPlusOneRisk = !active
-    ? `当前盘口波动与量能处于常态区间，按${boardName}T+1常规纪律（优选尾盘确认或回踩均线）操作即可`
-    : hardBearishAnomaly
-      ? `检测到【${primaryType}】高危风险异动！A股T+1当日买入不可卖出纠错，严禁在炸板、长上影或拉高出货背离时追入`
-      : direction === 'bullish'
-        ? (effChangePct ?? 0) > chaseCapPct
-          ? `触发【${primaryType}】偏多异动，但涨幅已越过${boardName}T+1追高警戒线（+${chaseCapPct}%），仅宜次日分歧回踩承接`
-          : `触发【${primaryType}】良性偏多异动，量价或主力资金主动做多，优先结合14:30尾盘企稳或支撑位分批介入`
-        : `触发【${primaryType}】多空分歧异动，盘中筹码博弈剧烈，建议等待收盘形态与主力资金方向明朗后再决策`;
-  const summary = active
-    ? `${direction === 'bullish' ? '偏多异动' : direction === 'bearish' ? '风险异动' : '分歧异动'}（${signals.map(x => x.label).join(' + ')}）：${primarySignal.metric}`
-    : `常态运行：涨跌 ${pctStr(effChangePct)}、振幅 ${amplitude !== null ? amplitude.toFixed(2) + '%' : '--'}、量比 ${volumeRatio !== null ? volumeRatio.toFixed(2) : '--'}，未触发异常波动阈值`;
+  const hardBearishAnomaly = tapeSignals.some(x => ['broken-limit-up','pump-and-dump-divergence','main-capital-exodus','intraday-fade-trap'].includes(x.code));
+  const policyObj = {
+    available: n >= 1, board: boardName, isST, limitPct, benchmarkKey, benchmarkName, officialBenchmarkName: defaultBenchName,
+    benchmarkMatched: benchMatchCount > 0, status: policyStatus, badgeActive, badgeTone, isTriggered, isSevereTriggered, isNear,
+    primaryType, distanceSummary, tPlusOneRisk, signals, rules,
+    metrics:{ threshold3, severe10Count, severe10Up:100, severe10Down:-50, severe30Up:200, severe30Down:-70, dev3, dev2, dev10, dev30, triggers10Up, triggers10Down, todayRemainUpPct, todayTriggerUpPrice, nextDayTriggerUpPct, nextDayTriggerUpPrice, nextDayTriggerDownPct, nextDayTriggerDownPrice, nextDaySev10UpPct, nextDaySev10UpPrice, sev10UpBoardsLeft, nextDaySev30UpPct, nextDaySev30UpPrice, sev30UpBoardsLeft, triggered3, triggered3Up, triggered3Down, near3Up, near3Down, triggeredSev10Count, triggeredSev10Up, triggeredSev10Down, triggeredSev30Up, triggeredSev30Down }
+  };
   return {
-    active, tag:active ? '异' : '', direction, severity:!active ? 'normal' : signals.length >= 2 ? 'high' : 'medium',
-    primaryType, hardBearishAnomaly, scoreAdjustment, tPlusOneRisk, summary, signals,
-    metrics:{ board:boardName, limitPct, chaseCapPct, changePct:effChangePct, amplitude, maxIntradayGainPct:maxGain, maxIntradayDropPct:maxDrop, pullbackFromHighPct:pullbackHigh, reboundFromLowPct:reboundLow, gapPct, volumeRatio, turnoverRate, mainNetInflow, mainNetPct, return3d, consecutiveLimitUps }
+    schema: 'policy-risk-v1',
+    policyOnly: true,
+    active: badgeActive,
+    tag: badgeActive ? '异' : '',
+    policyStatus,
+    badgeTone,
+    direction: policyStatus === 'triggered' ? 'policy-triggered' : policyStatus === 'near' ? 'policy-near' : 'neutral',
+    severity: isSevereTriggered ? 'severe' : policyStatus === 'triggered' ? 'high' : policyStatus === 'near' ? 'medium' : 'normal',
+    primaryType,
+    hardBearishAnomaly,
+    scoreAdjustment: isSevereTriggered ? -10 : triggered3 ? -4 : isNear ? -2 : 0,
+    tPlusOneRisk,
+    summary: distanceSummary,
+    signals,
+    tapeSignals,
+    policy: policyObj,
+    tradeDate: liveTradeDate,
+    metrics:{ board:boardName, limitPct, chaseCapPct, changePct:effChangePct, amplitude, maxIntradayGainPct:maxGain, maxIntradayDropPct:maxDrop, pullbackFromHighPct:pullbackHigh, reboundFromLowPct:reboundLow, gapPct, volumeRatio, turnoverRate, mainNetInflow, mainNetPct, ...policyObj.metrics }
   };
 }
 
+function dragonCoreHtml(stock, historyResult, detail=false){
+  const marketSignal = typeof latestMarketOverview !== 'undefined' && !latestMarketOverview?.refreshFailed
+    ? latestMarketOverview?.dragonWatch?.find(row=>row.code===stock?.code)?.dragonCore : null;
+  const signal = [historyResult?.analysis?.dragonCore,marketSignal,stock?.dragonCore].find(row=>row && row.tradeDate===stock?.tradeDate);
+  const current = signal?.tradeDate && signal.tradeDate === stock?.tradeDate && !stock.stale
+    && (signal.state !== 'matched' || Number(stock.price) === signal.sealPrice);
+  const matched = current && signal.state === 'matched';
+  const pathName = signal?.pathRank===2 ? 'C-lite 题材唯一高标' : signal?.pathRank===1 ? 'C+ 分歧回封' : 'C2 放量核心';
+  if (!detail) return matched ? `<span class="board-badge b-purple" title="主升龙 · ${pathName}观察">升</span>` : '';
+  const status = matched ? '符合观察条件' : current && ['miss','excluded'].includes(signal.state) ? '未符合' : '待核验';
+  const warning = current && signal.competitionSlot ? `<p class="badge b-amber">R-L5 同簇高位竞争 · ${escapeHtml(signal.competitionSlot)} 快照提示，不作硬否决</p>` : '';
+  const pathEvidence = matched && signal.pathRank ? `<p><span class="badge b-blue">${pathName}</span> ${escapeHtml(signal.pathSlot.slice(0,2)+':'+signal.pathSlot.slice(2))} 盘中快照已记录开板后回封${signal.pathRank===2 ? '，同簇至少三只联动，连板高度唯一最高' : ''}；仅代表采样时点。</p>` : '';
+  return `<section><b>主升龙 · C2 放量核心</b> <span class="badge ${matched ? 'b-purple' : current && signal.state==='excluded' ? 'b-red' : 'b-gray'}">${status}</span><p>${escapeHtml(current ? signal.reason : '缺少对应交易日的核验结果')}。${matched ? '当前封板，仅观察后续开板承接与板块分歧，不以封板价假设成交。' : '不产生主升龙入场许可。'}</p>${pathEvidence}${warning}</section>`;
+}
+
 function stockAbnormalBadgeHtml(stock, historyResult=null){
+  const dragon = typeof dragonCoreHtml === 'function' ? dragonCoreHtml(stock,historyResult) : '';
   const anomaly = typeof resolveStockAbnormalMovement === 'function'
     ? resolveStockAbnormalMovement(stock, historyResult)
     : stock?.abnormalMovement;
-  if(!anomaly?.active) return '';
-  const dir = ['bullish','bearish','divergent'].includes(anomaly.direction) ? anomaly.direction : 'bullish';
-  const safeTitle = typeof escapeHtml === 'function' ? escapeHtml(anomaly.summary || anomaly.primaryType || '个股异动') : String(anomaly.summary || '个股异动');
-  return `<span class="board-badge abnormal-badge abnormal-${dir}" title="异动：${safeTitle}">异</span>`;
+  if(!anomaly?.active || !(anomaly?.policyOnly === true || anomaly?.schema === 'policy-risk-v1')) return dragon;
+  const isTriggered = anomaly.policyStatus === 'triggered' || anomaly.badgeTone === 'policy-triggered';
+  const cls = isTriggered ? 'abnormal-policy-triggered' : 'abnormal-policy-near';
+  const prefix = isTriggered ? '政策风控异动（已触发）' : '政策风控异动预警（临近触发）';
+  const safeTitle = typeof escapeHtml === 'function' ? escapeHtml(anomaly.summary || anomaly.primaryType || prefix) : String(anomaly.summary || prefix);
+  return dragon + `<span class="board-badge abnormal-badge ${cls}" title="${prefix}：${safeTitle}">异</span>`;
 }
 
 function horizonBadgeTone(horizon){
@@ -1644,6 +1718,7 @@ function applyAnalysisClassification(code){
   const update = stock => stock.code === code ? {
     ...stock,
     technicalScore: analysis.score,
+    dragonCore: analysis.dragonCore,
     score: Number.isFinite(Number(stock.signalScore)) ? Number(stock.signalScore) : analysis.score,
     canslim: historyResult?.investmentAnalysis?.canslim || stock.canslim,
     holdingProfile: analysis.holdingProfile || historyResult?.investmentAnalysis?.holdingProfile || stock.holdingProfile,
@@ -3063,56 +3138,93 @@ function macroModuleLeaderHtml(s, result){
 function abnormalMovementDetailHtml(s, result){
   const anomaly = typeof resolveStockAbnormalMovement === 'function'
     ? resolveStockAbnormalMovement(s, result)
-    : (result?.analysis?.abnormalMovement || s?.abnormalMovement || {active:false, signals:[], metrics:{}});
+    : (result?.analysis?.abnormalMovement || s?.abnormalMovement || {active:false, policy:{rules:[], metrics:{}}, tapeSignals:[], metrics:{}});
   const m = anomaly.metrics || {};
-  const dirLabel = !anomaly.active ? '常态波动 · 无异常信号'
-    : anomaly.direction === 'bullish' ? `偏多异动 · ${anomaly.primaryType}`
-      : anomaly.direction === 'bearish' ? `风险异动 · ${anomaly.primaryType}`
-        : `分歧异动 · ${anomaly.primaryType}`;
-  const dirTone = !anomaly.active ? 'b-gray'
-    : anomaly.direction === 'bullish' ? 'b-red'
-      : anomaly.direction === 'bearish' ? 'b-green' : 'b-amber';
-  const scoreAdj = Number(anomaly.scoreAdjustment || 0);
-  const adjText = scoreAdj > 0 ? `策略加分 +${scoreAdj}` : scoreAdj < 0 ? `风控扣分 ${scoreAdj}` : '评分中性 +0';
-  const mainNetText = m.mainNetInflow != null
-    ? `${m.mainNetInflow >= 0 ? '+' : '-'}${money(Math.abs(m.mainNetInflow))}${m.mainNetPct != null ? ` (${formatPct(m.mainNetPct)})` : ''}`
-    : (typeof s?.mainNetInflow === 'number' ? `${s.mainNetInflow >= 0 ? '+' : '-'}${money(Math.abs(s.mainNetInflow))}${typeof s.mainNetPct === 'number' ? ` (${formatPct(s.mainNetPct)})` : ''}` : '待核验');
-  const streakText = m.consecutiveLimitUps >= 2 ? `${m.consecutiveLimitUps}连板` : m.consecutiveLimitUps === 1 ? '首板涨停' : '非连板';
-  const signalRows = (anomaly.signals || []).map(sig => {
-    const sigBadge = sig.tone === 'positive' ? 'b-red' : sig.tone === 'negative' ? 'b-green' : 'b-amber';
-    const sigDir = sig.tone === 'positive' ? '偏多驱动' : sig.tone === 'negative' ? '风险预警' : '分歧观察';
+  const p = anomaly.policy || {};
+  const pm = p.metrics || m;
+  const isTriggered = anomaly.policyStatus === 'triggered' || anomaly.badgeTone === 'policy-triggered';
+  const isNear = !isTriggered && (anomaly.policyStatus === 'near' || anomaly.badgeTone === 'policy-near');
+  const statusBadge = isTriggered
+    ? '<span class="board-badge abnormal-badge abnormal-policy-triggered">异</span> '
+    : isNear ? '<span class="board-badge abnormal-badge abnormal-policy-near">异</span> ' : '';
+  const dirLabel = isTriggered ? `红紫异 · ${anomaly.primaryType || p.primaryType || '已触发政策监控异动'}`
+    : isNear ? `琥珀异 · ${anomaly.primaryType || p.primaryType || '1板内临近政策监控异动'}`
+      : '未触发政策监控异动';
+  const dirTone = isTriggered ? 'b-red' : isNear ? 'b-amber' : 'b-gray';
+  const panelCls = isTriggered ? 'is-active is-policy-triggered' : isNear ? 'is-active is-policy-near' : '';
+  const threshold3 = Number(pm.threshold3 ?? 20);
+  const dev3Pct = Math.min(100, Math.round((Math.abs(Number(pm.dev3 || 0)) / Math.max(1, threshold3)) * 100));
+  const dev10Pct = Math.min(100, Math.round((Math.max(0, Number(pm.dev10 || 0)) / 100) * 100));
+  const dev30Pct = Math.min(100, Math.round((Math.max(0, Number(pm.dev30 || 0)) / 200) * 100));
+  const next3UpText = pm.nextDayTriggerUpPct == null ? '待补充'
+    : pm.nextDayTriggerUpPct <= 0 ? `已越过3日线(${formatPct(pm.nextDayTriggerUpPct)})`
+      : `次日再涨 +${formatNumber(pm.nextDayTriggerUpPct, 2)}%`;
+  const next3TargetText = pm.nextDayTriggerUpPrice != null ? `目标价 ¥${formatNumber(pm.nextDayTriggerUpPrice, 2)}` : '按次日偏离测算';
+  const todayNearNote = !pm.triggered3 && pm.todayRemainUpPct != null && pm.todayRemainUpPct > 0 && pm.todayRemainUpPct <= Number(p.limitPct ?? m.limitPct ?? 10)
+    ? `今日再涨 +${formatNumber(pm.todayRemainUpPct, 2)}% 即触线` : next3TargetText;
+  const sev10Text = pm.triggeredSev10Up ? '已触发 +100% 严重异动'
+    : pm.nextDaySev10UpPct != null ? `还差 +${formatNumber(pm.nextDaySev10UpPct, 1)}%（约${pm.sev10UpBoardsLeft ?? '--'}板）` : '待补充';
+  const sev30Text = pm.triggeredSev30Up ? '已触发 +200% 严重异动'
+    : pm.nextDaySev30UpPct != null ? `还差 +${formatNumber(pm.nextDaySev30UpPct, 1)}%（约${pm.sev30UpBoardsLeft ?? '--'}板）` : '待补充';
+
+  const ruleRows = (p.rules || []).map(rule => {
+    const badgeCls = rule.triggered ? 'b-red' : rule.near ? 'b-amber' : 'b-gray';
+    const stateText = rule.triggered ? '已触发' : rule.near ? '1板内临近' : '安全';
     return `<tr>
-      <td><b>${escapeHtml(sig.category || '盘口异动')}</b></td>
-      <td><span class="badge ${sigBadge}">${escapeHtml(sig.label)}</span></td>
-      <td>${escapeHtml(sig.metric || '--')}</td>
-      <td>${escapeHtml(sig.threshold || '--')}</td>
-      <td><b>${sigDir}：</b>${escapeHtml(sig.implication || '--')}</td>
+      <td><b>${escapeHtml(rule.label || '--')}</b></td>
+      <td>${escapeHtml(rule.benchmark || '--')}</td>
+      <td>${escapeHtml(rule.measured || '--')}</td>
+      <td>${escapeHtml(rule.threshold || '--')}</td>
+      <td><b>${escapeHtml(rule.distanceText || '--')}</b></td>
+      <td><span class="badge ${badgeCls}">${stateText}</span></td>
     </tr>`;
   }).join('');
 
-  return `<section class="abnormal-detail-panel ${anomaly.active ? `is-active is-${escapeHtml(anomaly.direction || 'bullish')}` : ''}" data-abnormal-panel-for="${escapeHtml(s.code)}">
+  const mainNetText = m.mainNetInflow != null
+    ? `${m.mainNetInflow >= 0 ? '+' : '-'}${money(Math.abs(m.mainNetInflow))}${m.mainNetPct != null ? ` (${formatPct(m.mainNetPct)})` : ''}`
+    : (typeof s?.mainNetInflow === 'number' ? `${s.mainNetInflow >= 0 ? '+' : '-'}${money(Math.abs(s.mainNetInflow))}${typeof s.mainNetPct === 'number' ? ` (${formatPct(s.mainNetPct)})` : ''}` : '待核验');
+  const tapeTags = (anomaly.tapeSignals || []).map(sig => `${sig.label}${sig.metric ? `(${sig.metric})` : ''}`).join(' · ');
+
+  return `<section class="abnormal-detail-panel ${panelCls}" data-abnormal-panel-for="${escapeHtml(s.code)}">
     <div class="detail-section-head">
-      <h4>${anomaly.active ? '<span class="board-badge abnormal-badge abnormal-' + escapeHtml(anomaly.direction || 'bullish') + '">异</span> ' : ''}个股异动监测与详细说明数据</h4>
-      <span><em class="badge ${dirTone}">${escapeHtml(dirLabel)}</em> · <b>${escapeHtml(adjText)}</b> · ${escapeHtml(m.board || 'A股')}涨跌幅限制 ±${escapeHtml(m.limitPct ?? 10)}%</span>
+      <h4>${statusBadge}政策风控异动监测与触发距离测算</h4>
+      <span><em class="badge ${dirTone}">${escapeHtml(dirLabel)}</em> · ${escapeHtml(p.board || m.board || 'A股')} 3日±${escapeHtml(threshold3)}% · 基准：${escapeHtml(p.benchmarkName || '待核验')}</span>
     </div>
-    <div class="abnormal-t1-banner ${anomaly.hardBearishAnomaly ? 'danger' : anomaly.active ? 'active' : ''}">
-      <b>异动总览与 T+1 实操应对：</b>${escapeHtml(anomaly.summary || '')}${anomaly.tPlusOneRisk ? ` —— ${escapeHtml(anomaly.tPlusOneRisk)}` : ''}
+    <div class="abnormal-t1-banner ${anomaly.hardBearishAnomaly || isTriggered ? 'danger' : isNear ? 'active' : ''}">
+      <b>差多少触发政策监控异动：</b>${escapeHtml(anomaly.summary || p.distanceSummary || '')}${anomaly.tPlusOneRisk ? ` —— ${escapeHtml(anomaly.tPlusOneRisk)}` : ''}
     </div>
     <div class="abnormal-metrics-grid">
-      <div><span>当日涨跌 / 禁追线</span><b class="${pctClass(m.changePct ?? s.changePct)}">${formatPct(m.changePct ?? s.changePct)} <small>(+${escapeHtml(m.chaseCapPct ?? 5)}%禁追)</small></b></div>
-      <div><span>日内振幅</span><b>${m.amplitude != null ? `${formatNumber(m.amplitude, 2)}%` : metricValue(s.amplitude, v => `${formatNumber(v, 2)}%`)}</b></div>
-      <div><span>日内冲高 / 较日高回撤</span><b>${m.maxIntradayGainPct != null ? formatPct(m.maxIntradayGainPct) : '--'} / <small class="${pctClass(m.pullbackFromHighPct)}">${m.pullbackFromHighPct != null ? formatPct(m.pullbackFromHighPct) : '--'}</small></b></div>
-      <div><span>今开跳空缺口</span><b class="${pctClass(m.gapPct)}">${m.gapPct != null ? formatPct(m.gapPct) : '--'}</b></div>
-      <div><span>实时量比</span><b>${m.volumeRatio != null ? `${formatNumber(m.volumeRatio, 2)} 倍` : '--'}</b></div>
-      <div><span>当日换手率</span><b>${m.turnoverRate != null ? `${formatNumber(m.turnoverRate, 2)}%` : metricValue(s.turnoverRate, v => `${formatNumber(v, 2)}%`)}</b></div>
-      <div><span>当日主力净额(占比)</span><b class="${pctClass(m.mainNetInflow ?? s.mainNetInflow)}">${escapeHtml(mainNetText)}</b></div>
-      <div><span>近3日偏离 / 连板状态</span><b class="${pctClass(m.return3d)}">${m.return3d != null ? formatPct(m.return3d) : '--'} · <small>${escapeHtml(streakText)}</small></b></div>
+      <div>
+        <span>3日异常波动偏离 (阈值 ±${escapeHtml(threshold3)}%)</span>
+        <b class="${pctClass(pm.dev3)}">${pm.dev3 != null ? formatPct(pm.dev3) : '--'} <small>/ ±${escapeHtml(threshold3)}%</small></b>
+        <progress class="policy-progress ${pm.triggered3 ? 'is-triggered' : (pm.near3Up || pm.near3Down) ? 'is-near' : ''}" max="100" value="${dev3Pct}"></progress>
+      </div>
+      <div>
+        <span>次日触发3日异动距离</span>
+        <b class="${pm.nextDayTriggerUpPct != null && pm.nextDayTriggerUpPct <= (p.limitPct ?? m.limitPct ?? 10) ? 'up' : ''}">${escapeHtml(next3UpText)}</b>
+        <small class="muted">${escapeHtml(todayNearNote)}</small>
+      </div>
+      <div>
+        <span>10日严重异动进度 (+100% / ${escapeHtml(pm.severe10Count ?? 4)}次)</span>
+        <b class="${pctClass(pm.dev10)}">${pm.dev10 != null ? formatPct(pm.dev10) : '--'} <small>· 3日异动 ${pm.triggers10Up ?? 0}/${pm.severe10Count ?? 4}次</small></b>
+        <progress class="policy-progress ${pm.triggeredSev10Up || pm.triggeredSev10Count ? 'is-triggered' : dev10Pct >= 70 ? 'is-near' : ''}" max="100" value="${dev10Pct}"></progress>
+        <small class="muted">${escapeHtml(sev10Text)}</small>
+      </div>
+      <div>
+        <span>30日严重异动进度 (+200%)</span>
+        <b class="${pctClass(pm.dev30)}">${pm.dev30 != null ? formatPct(pm.dev30) : '--'}</b>
+        <progress class="policy-progress ${pm.triggeredSev30Up ? 'is-triggered' : dev30Pct >= 75 ? 'is-near' : ''}" max="100" value="${dev30Pct}"></progress>
+        <small class="muted">${escapeHtml(sev30Text)}</small>
+      </div>
     </div>
     <div class="abnormal-signals-wrap">
       <table class="abnormal-signals-table">
-        <thead><tr><th>异动维度</th><th>异动标签</th><th>实测详细数据</th><th>触发标准口径</th><th>盘面定性与 A 股 T+1 解读</th></tr></thead>
-        <tbody>${signalRows || '<tr><td colspan="5" class="abnormal-calm-cell">当前涨跌幅、日内振幅、上下影线、跳空缺口、量比换手、当日主力资金及近3日偏离率均处于常态区间，未触发异常波动信号。</td></tr>'}</tbody>
+        <thead><tr><th>规则维度</th><th>对应基准</th><th>当前实测</th><th>监管红线</th><th>差多少触发</th><th>状态</th></tr></thead>
+        <tbody>${ruleRows || '<tr><td colspan="6" class="abnormal-calm-cell">暂无足够历史日线，仅依据当日与对应基准指数对比测算政策异动。</td></tr>'}</tbody>
       </table>
+    </div>
+    <div class="abnormal-tape-note">
+      <b>盘口量价特征参考（不触发异标）：</b>涨幅 ${formatPct(m.changePct ?? s.changePct)} · 振幅 ${m.amplitude != null ? `${formatNumber(m.amplitude, 2)}%` : metricValue(s.amplitude, v => `${formatNumber(v, 2)}%`)} · 量比 ${m.volumeRatio != null ? `${formatNumber(m.volumeRatio, 2)}倍` : '--'} · 换手 ${m.turnoverRate != null ? `${formatNumber(m.turnoverRate, 2)}%` : metricValue(s.turnoverRate, v => `${formatNumber(v, 2)}%`)} · 主力净额 ${escapeHtml(mainNetText)}${tapeTags ? ` · 盘口特征：<b>${escapeHtml(tapeTags)}</b>` : ''}
     </div>
   </section>`;
 }
@@ -3355,6 +3467,7 @@ function renderHistoryAnalysis(s, result){
     ${factorsCompareHtml}
     ${macroModuleLeaderHtml(s, result)}
     ${abnormalMovementDetailHtml(s, result)}
+    ${dragonCoreHtml(s, result, true)}
     ${sixDimensionsHtml}
     ${holdingProfileHtml}
     ${holdingConclusionHtml}

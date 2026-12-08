@@ -629,7 +629,26 @@ test('个股详情策略名称汉化、前端六维诊断兜底与三维周期�
   assert.match(html,/价值综合分/);
 });
 
-test('异动个股在推荐列表、收藏列表、个股详情均展示异标记并渲染异动详细说明数据',()=>{
+test('异动个股严格按政策风控规则展示红紫(已触发)+琥珀(临近)异标记并渲染触发距离详情',()=>{
+  const detailHistoryCache = new Map([
+    ['688041', {
+      history:[
+        {date:'2026-08-10',close:90},
+        {date:'2026-08-11',close:98},
+        {date:'2026-08-12',close:106},
+        {date:'2026-08-13',close:120}
+      ],
+      analysis:{}
+    }],
+    ['600519', {
+      history:[
+        {date:'2026-08-11',close:100},
+        {date:'2026-08-12',close:104},
+        {date:'2026-08-13',close:114}
+      ],
+      analysis:{}
+    }]
+  ]);
   const context=harness([
     'escapeHtml','formatNumber','formatPct','yuan','money','metricValue','pctClass',
     'stockBoardBadgeHtml','resolveStockAbnormalMovement','stockAbnormalBadgeHtml',
@@ -641,31 +660,32 @@ test('异动个股在推荐列表、收藏列表、个股详情均展示异标�
   ],{
     selected:new Set(),
     labels:[],
-    detailHistoryCache:new Map(),
+    detailHistoryCache,
     detailProfileCache:new Map(),
     reliableIndustry:v=>v||'',
     latestMarketOverview:{
       breadth:{up:3600,down:1400},
       turnover:1.45e12,
       marketCapitalFlow:{available:true,state:'主力大幅净流入',tone:'positive',totalMainNetInflow:128e8,inflowSectorCount:54,totalSectorCount:86,inflowSectorRatioPct:62.8,styleBias:'双创成长领跑'},
-      marketSentiment:{available:true,cycle:'主升活跃期',score:79,positionCapPct:80,upRatioPct:72,openedLimitRate:14.2,routingAdvice:'围绕主线龙头做多'},
+      marketSentiment:{available:true,cycle:'主升活跃期',score:79,positionCapPct:80,upRatioPct:72,openedLimitRate:14.2,routingAdvice:'围绕主线龙头做多',
+        strategyGate:{quadrant:'Q3',label:'Q3 主线轮动精选',reason:'正常主线轮动'}},
       sectors:[{name:'半导体',changePct:3.4,rotationScore:86,mainNetInflow:18e8,capitalEstimated:false,capitalStale:false,upRatio:0.82,leader:'海光信息',
-        moduleLeaders:{momentumLeader:{code:'688041',name:'海光信息',changePct:11.2}}}]
+        moduleLeaders:{momentumLeader:{code:'688041',name:'海光信息',changePct:13.2}}}]
     }
   });
 
-  const abnormalStock={
+  const triggeredStock={
     code:'688041',
     name:'海光信息',
     industry:'半导体',
     sector:'半导体',
-    price:111.2,
-    prevClose:100,
-    open:104.2,
-    high:112.5,
-    low:103.8,
-    changePct:11.2,
-    amplitude:8.7,
+    price:120.0,
+    prevClose:106.0,
+    open:108.5,
+    high:121.0,
+    low:108.0,
+    changePct:13.21,
+    amplitude:12.26,
     snapshotVolumeRatio:3.4,
     turnoverRate:9.6,
     floatMarketCap:2500e8,
@@ -680,33 +700,57 @@ test('异动个股在推荐列表、收藏列表、个股详情均展示异标�
     moduleLeaderProfile:{available:true,isLeader:true,role:'板块领涨龙头',moduleName:'半导体',moduleStatus:'主线领涨模块'}
   };
 
-  // 1. 推荐列表卡片包含 科 + 异 + 板块领涨龙头
-  const recHtml=context.recommendationCardHtml(abnormalStock,false);
+  // 1. 推荐列表、收藏列表、主列表均显示红紫 异（已触发政策风控异动）
+  const recHtml=context.recommendationCardHtml(triggeredStock,false);
   assert.match(recHtml,/class="board-badge board-ke"[^>]*>科<\/span>/);
-  assert.match(recHtml,/class="board-badge abnormal-badge abnormal-bullish"[^>]*>异<\/span>/);
+  assert.match(recHtml,/class="board-badge abnormal-badge abnormal-policy-triggered"[^>]*>异<\/span>/);
   assert.match(recHtml,/板块领涨龙头/);
-  assert.match(recHtml,/异动提示：/);
+  assert.match(recHtml,/政策异动：/);
 
-  // 2. 收藏列表紧凑卡片与主列表卡片均包含 异 标记
-  const favCompactHtml=context.stockCard(abnormalStock,true,false);
-  assert.match(favCompactHtml,/class="board-badge abnormal-badge abnormal-bullish"[^>]*>异<\/span>/);
-  const mainCardHtml=context.stockCard(abnormalStock,false,false);
-  assert.match(mainCardHtml,/class="board-badge abnormal-badge abnormal-bullish"[^>]*>异<\/span>/);
+  const favCompactHtml=context.stockCard(triggeredStock,true,false);
+  assert.match(favCompactHtml,/class="board-badge abnormal-badge abnormal-policy-triggered"[^>]*>异<\/span>/);
+  const mainCardHtml=context.stockCard(triggeredStock,false,false);
+  assert.match(mainCardHtml,/class="board-badge abnormal-badge abnormal-policy-triggered"[^>]*>异<\/span>/);
 
-  // 3. 常态股票不误标 异 标记
-  const calmStock={code:'600036',name:'招商银行',price:36.2,prevClose:36.0,open:36.05,high:36.35,low:35.95,changePct:0.56,amplitude:1.11,snapshotVolumeRatio:1.05,turnoverRate:0.65};
-  assert.equal(context.stockAbnormalBadgeHtml(calmStock),'');
+  // 2. 1板内临近政策风控异动的个股显示琥珀 异
+  const nearStock={
+    code:'600519',
+    name:'主板临近股',
+    industry:'白酒',
+    price:114,
+    prevClose:104,
+    open:105,
+    high:114.4,
+    low:104.5,
+    changePct:9.62
+  };
+  assert.match(context.stockAbnormalBadgeHtml(nearStock),/class="board-badge abnormal-badge abnormal-policy-near"[^>]*>异<\/span>/);
 
-  // 4. 个股详情展示大盘资金/情绪/模块龙头全景及异动详细说明数据表
-  const macroHtml=context.macroModuleLeaderHtml(abnormalStock,{analysis:{}});
+  // 3. 仅有盘口抢筹/放量但未近政策线、且携带旧版非政策缓存的股票不误标 异
+  const legacyTapeOnlyStock={
+    code:'000858',
+    name:'五粮液',
+    price:142.0,
+    prevClose:137.7,
+    open:138.2,
+    high:142.5,
+    low:138.0,
+    changePct:3.12,
+    mainNetInflow:4.8e8,
+    mainNetPct:11.4,
+    abnormalMovement:{active:true,tag:'异',direction:'bullish',primaryType:'主力大单抢筹异动',signals:[{code:'main-capital-grab'}]}
+  };
+  assert.equal(context.stockAbnormalBadgeHtml(legacyTapeOnlyStock),'');
+
+  // 4. 个股详情展示触发距离测算与盘口特征备注（不触发异标）
+  const macroHtml=context.macroModuleLeaderHtml(triggeredStock,{analysis:{}});
   assert.match(macroHtml,/主力大幅净流入/);
   assert.match(macroHtml,/主升活跃期/);
   assert.match(macroHtml,/板块领涨龙头/);
-  const detailAbnormalHtml=context.abnormalMovementDetailHtml(abnormalStock,{history:[
-    {close:90},{close:94},{close:100},{close:111.2}
-  ],analysis:{}});
-  assert.match(detailAbnormalHtml,/个股异动监测与详细说明数据/);
-  assert.match(detailAbnormalHtml,/大幅拉升异动/);
-  assert.match(detailAbnormalHtml,/主力大单抢筹异动/);
-  assert.match(detailAbnormalHtml,/向上跳空不补缺口/);
+  const detailAbnormalHtml=context.abnormalMovementDetailHtml(triggeredStock,detailHistoryCache.get('688041'));
+  assert.match(detailAbnormalHtml,/政策风控异动监测与触发距离测算/);
+  assert.match(detailAbnormalHtml,/差多少触发政策监控异动/);
+  assert.match(detailAbnormalHtml,/连续3日异常波动/);
+  assert.match(detailAbnormalHtml,/盘口量价特征参考（不触发异标）/);
+  assert.match(detailAbnormalHtml,/主力大单抢筹/);
 });

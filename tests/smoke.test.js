@@ -25,6 +25,8 @@ Module._load = function(request, parent, isMain) {
 
 const {
   cacheFilePath,
+  assessDragonCore,
+  dragonPathRanks,
   extractFactorScore,
   dataRootPath,
   RECOMMENDATION_MODEL_VERSION,
@@ -114,6 +116,7 @@ const {
   buildFutureRiskProfile,
   summarizeFundFlowRows,
   applyExpectedFundFlowCoverage,
+  readDailyFundFlowHistoryCache,
   fundFlowArchiveRecords,
   estimateFundFlowFromHistory,
   fundFlowPeriodEvidence,
@@ -146,6 +149,45 @@ const {
 const {selectSectorMemberBoards, mergeFundFlowSnapshot} = require('../main.js');
 const {normalizeEastmoneyFundFlow, summarizeEastmoneyFundHistory, formatBusinessProducts, mapDataCenterCompanyProfile, emF10Code, dataCenterRows} = require('../main.js');
 Module._load = originalLoad;
+
+test('主升龙模拟盘冻结首次非空排序，按交易日隔夜成交，不补造成交',async()=>{
+  const {freeze,settle}=require('../lib/dragon-paper');
+  const root=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'dragon-paper-'));
+  const date='2026-12-04',at=Date.parse(date+'T10:00:00+08:00');
+  const rows=['600001','600002'].map((code,i)=>({code,tradeDate:date,amount:100+i,dragonCore:{state:'matched'}}));
+  try{
+    await freeze(root,date,rows,at);
+    await freeze(root,date,rows.reverse(),at+1);
+    const snapshot=JSON.parse(fs.readFileSync(path.join(root,'data/dragon-paper-v1',date+'.json')));
+    assert.equal(snapshot.baseline,'600002');assert.equal(snapshot.challenger,'600001');
+    const h={adjustment:'none',bars:[{date:'2026-12-07',isFinal:true,open:10,low:9.9,volume:100},
+      {date:'2026-12-08',isFinal:true,open:11,high:11.2,lowerLimit:9.9,volume:120}]};
+    assert.equal(settle(date,h,'2026-12-07').status,'pending');
+    const filled=settle(date,h,'2026-12-08');
+    assert.ok(filled.netPct>9 && filled.netPct<10);
+    h.bars[1].high=11;assert.equal(settle(date,h,'2026-12-08').status,'simulated');
+    h.bars[1].open=9.9;assert.equal(settle(date,h,'2026-12-08').status,'exit-unconfirmed');
+    h.bars[0].low=10;assert.equal(settle(date,h,'2026-12-08').status,'no-entry');
+  }finally{fs.rmSync(root,{recursive:true,force:true});}
+});
+
+test('冻结回封证据区分 C+ 与 C-lite，爆量或未确认不晋级', () => {
+  const base={code:'600001',lbc:4,vol_ratio:1.5,release_vol_core:true,release_plus:true};
+  assert.equal(dragonPathRanks([base]).get(base.code),1);
+  assert.equal(dragonPathRanks([{...base,release:true}]).get(base.code),2);
+  for(const override of [{vol_ratio:4.1},{vol_ratio:null},{lbc:3},{release_plus:false},{release_vol_core:false}])
+    assert.equal(dragonPathRanks([{...base,...override,release:true}]).size,0);
+});
+
+test('主升龙 C2 要求连续封板、非一字及昨日受控放量', () => {
+  const bars=[10,10,10,11,12.1,13.31,14.64].map((close,i)=>({date:'2026-12-0'+(i+1),close,volume:i===5?150:100}));
+  const quote={code:'600001',name:'样本',tradeDate:bars.at(-1).date,price:14.64,prevClose:13.31,low:14};
+  assert.equal(assessDragonCore(bars,quote).state,'matched');
+  assert.equal(assessDragonCore(bars,{...quote,low:14.64}).state,'miss');
+  assert.equal(assessDragonCore(bars,{...quote,stale:true}).state,'unknown');
+  bars[5].volume=401;
+  assert.equal(assessDragonCore(bars,quote).state,'miss');
+});
 
 test('显式绝对数据根目录覆盖开发和测试默认路径', () => {
   const previous = process.env.STOCK_ASSISTANT_DATA_ROOT;
@@ -528,6 +570,27 @@ test('逐日资金保留百分比单位并标记不足十日，汇总不丢弃�
   assert.equal(nextDay.aggregateOnly,undefined);
   assert.equal(nextDay.endDate,'2026-09-10');
   assert.equal(summarizeEastmoneyFundHistory(['bad','2026-09-09,-,0'],10).available,false);
+});
+
+test('历史逐日资金仅复用已收盘且完整的同一价格日历窗口', () => {
+  const today = '2026-12-08';
+  const historical = '2026-12-07';
+  const key = 'daily:600001:10:window-a';
+  for (const ageMs of [0, 60_000, 3 * 60_000, 23 * 60 * 60_000, 25 * 60 * 60_000]) {
+    for (const endDate of [historical,today]) {
+      for (const complete of [false,true]) {
+        for (const force of [false,true]) {
+          const value = {complete,coverageStatus:complete ? 'complete' : 'partial',endDate};
+          const cache = new Map([[key,{savedAt:Date.now()-ageMs,value}]]);
+          const expected = !force && (ageMs < 2 * 60_000 || complete && endDate < today && ageMs < 24 * 60 * 60_000)
+            ? value : null;
+          assert.equal(readDailyFundFlowHistoryCache(cache,key,endDate,force,today),expected,
+            `age=${ageMs}, endDate=${endDate}, complete=${complete}, force=${force}`);
+          assert.equal(readDailyFundFlowHistoryCache(cache,`${key}:other`,endDate,force,today),null);
+        }
+      }
+    }
+  }
 });
 
 test('逐日资金必须覆盖价格日历窗口才允许连续资金判断', () => {
@@ -3906,8 +3969,14 @@ test('大盘资金流向、五周期市场情绪、模块龙头识别与多维�
   assert.equal(laggardEval.tier, 'laggard');
   assert.ok(laggardEval.scoreAdjustment < 0);
 
-  // 4. 异动检测：准确区分良性主力抢筹异动与炸板/拉高出货高危异动，并拦截严格门控
-  const bullishAnomaly = detectStockAbnormalMovement({
+  // 4. 异动检测：异标记严格仅由政策风控异动触发（红紫已触发 / 琥珀临近），盘口抢筹与炸板出货归入 tapeSignals 并保留硬门控拦截
+  const {
+    getPolicyAnomalyRuleSpec,
+    evaluatePolicyRiskAnomaly,
+    WEAK_MARKET_DEFENSIVE_INDUSTRIES
+  } = require('../main');
+
+  const bullishTapeOnly = detectStockAbnormalMovement({
     code: '300750',
     price: 226,
     prevClose: 218,
@@ -3921,11 +3990,12 @@ test('大盘资金流向、五周期市场情绪、模块龙头识别与多维�
     mainNetInflow: 3.6e8,
     mainNetPct: 11.8
   });
-  assert.equal(bullishAnomaly.active, true);
-  assert.equal(bullishAnomaly.tag, '异');
-  assert.equal(bullishAnomaly.direction, 'bullish');
-  assert.equal(bullishAnomaly.hardBearishAnomaly, false);
-  assert.ok(bullishAnomaly.signals.some(s => s.code === 'main-capital-grab'));
+  assert.equal(bullishTapeOnly.policyOnly, true);
+  assert.equal(bullishTapeOnly.schema, 'policy-risk-v1');
+  assert.equal(bullishTapeOnly.active, false);
+  assert.equal(bullishTapeOnly.tag, '');
+  assert.equal(bullishTapeOnly.hardBearishAnomaly, false);
+  assert.ok(bullishTapeOnly.tapeSignals.some(s => s.code === 'main-capital-grab'));
 
   const brokenBoardAnomaly = detectStockAbnormalMovement({
     code: '002463',
@@ -3939,10 +4009,11 @@ test('大盘资金流向、五周期市场情绪、模块龙头识别与多维�
     mainNetInflow: -1.4e8,
     mainNetPct: -11.5
   });
-  assert.equal(brokenBoardAnomaly.active, true);
+  assert.equal(brokenBoardAnomaly.policyOnly, true);
+  assert.equal(brokenBoardAnomaly.active, false);
   assert.equal(brokenBoardAnomaly.hardBearishAnomaly, true);
-  assert.ok(brokenBoardAnomaly.signals.some(s => s.code === 'broken-limit-up'));
-  assert.ok(brokenBoardAnomaly.signals.some(s => s.code === 'pump-and-dump-divergence' || s.code === 'main-capital-exodus'));
+  assert.ok(brokenBoardAnomaly.tapeSignals.some(s => s.code === 'broken-limit-up'));
+  assert.ok(brokenBoardAnomaly.tapeSignals.some(s => s.code === 'pump-and-dump-divergence' || s.code === 'main-capital-exodus'));
   const gateRes = recommendationGateDecision({
     code: '002463',
     price: 36.2,
@@ -3954,4 +4025,185 @@ test('大盘资金流向、五周期市场情绪、模块龙头识别与多维�
   });
   assert.equal(gateRes.passed, false);
   assert.equal(gateRes.reason, 'bearish-abnormal-movement');
+
+  // 5. 政策风控异动规则矩阵：主板/科创/ST口径、已触发(红紫) vs 1板内临近(琥珀) vs 安全
+  assert.equal(getPolicyAnomalyRuleSpec('600519', '贵州茅台').threshold3, 20);
+  assert.equal(getPolicyAnomalyRuleSpec('688041', '海光信息').threshold3, 30);
+  assert.equal(getPolicyAnomalyRuleSpec('600123', '*ST测试').threshold3, 12);
+  assert.equal(getPolicyAnomalyRuleSpec('920001', '北证测试').threshold3, 40);
+
+  const policyTriggeredRes = evaluatePolicyRiskAnomaly(
+    { code: '688041', name: '海光信息', price: 132, tradeDate: '2026-12-02' },
+    {
+      history: [
+        { date: '2026-11-27', close: 98 },
+        { date: '2026-11-30', close: 108 },
+        { date: '2026-12-01', close: 118 },
+        { date: '2026-12-02', close: 132 }
+      ],
+      benchmarkHistories: {
+        star: {
+          name: '科创综指/双创代理',
+          dailyChangePctByDate: { '2026-11-30': 0.5, '2026-12-01': 0.5, '2026-12-02': 0.5 }
+        }
+      }
+    }
+  );
+  assert.equal(policyTriggeredRes.status, 'triggered');
+  assert.equal(policyTriggeredRes.badgeActive, true);
+  assert.equal(policyTriggeredRes.badgeTone, 'policy-triggered');
+  assert.ok(policyTriggeredRes.metrics.dev3 >= 30);
+  assert.ok(policyTriggeredRes.distanceSummary.includes('已触发'));
+
+  const policyNearRes = evaluatePolicyRiskAnomaly(
+    { code: '600519', name: '主板测试', price: 11.4, tradeDate: '2026-12-02' },
+    {
+      history: [
+        { date: '2026-11-30', close: 10.0 },
+        { date: '2026-12-01', close: 10.5 },
+        { date: '2026-12-02', close: 11.4 }
+      ],
+      benchmarkHistories: {
+        shMain: {
+          name: '上证A股指数',
+          dailyChangePctByDate: { '2026-12-01': 0.2, '2026-12-02': 0.2 }
+        }
+      }
+    }
+  );
+  assert.equal(policyNearRes.status, 'near');
+  assert.equal(policyNearRes.badgeActive, true);
+  assert.equal(policyNearRes.badgeTone, 'policy-near');
+  assert.ok(policyNearRes.metrics.nextDayTriggerUpPct > 0 && policyNearRes.metrics.nextDayTriggerUpPct <= 10);
+  assert.ok(policyNearRes.metrics.nextDayTriggerUpPrice > 11.4);
+
+  // 6. 四象限策略总闸门 (Q1/Q2/Q4) 与 A/B 轨道门控协同
+  const q1Sentiment = buildMarketSentiment({
+    breadth: { up: 1200, down: 3800, flat: 50, up5: 35, down5: 120 },
+    limits: { upCount: 28, downCount: 18, openedLimitRate: 42 },
+    marketCapitalFlow: { available: true, score: 35, state: '主力温和净流出', totalMainNetInflow: -160e8 }
+  });
+  assert.equal(q1Sentiment.strategyGate.quadrant, 'Q1');
+  assert.equal(q1Sentiment.strategyGate.allowMomentumNewEntry, false);
+  assert.equal(q1Sentiment.strategyGate.downgradeStrictToWatch, true);
+
+  const q2Sentiment = buildMarketSentiment({
+    breadth: { up: 1800, down: 3100, flat: 80, up5: 55, down5: 40 },
+    limits: { upCount: 42, downCount: 6, openedLimitRate: 26 },
+    marketCapitalFlow: { available: true, score: 68, state: '主力明显净流入', totalMainNetInflow: 85e8 }
+  });
+  assert.equal(q2Sentiment.strategyGate.quadrant, 'Q2');
+  assert.equal(q2Sentiment.strategyGate.allowMomentumNewEntry, true);
+  assert.equal(q2Sentiment.strategyGate.blockDefensiveStrict, true);
+
+  const q4Sentiment = buildMarketSentiment({
+    breadth: { up: 4300, down: 700, flat: 50, up5: 320, down5: 8 },
+    limits: { upCount: 130, downCount: 2, openedLimitRate: 14 },
+    limitUpSentiment: { available: true, avgChangePct: 5.5, nukeRatePct: 3 },
+    marketCapitalFlow: capFlow,
+    previousDays: [{ tradeDate: '2026-11-27', upCount: 4200, downCount: 800, flatCount: 50 }]
+  });
+  assert.equal(q4Sentiment.strategyGate.quadrant, 'Q4');
+  assert.equal(q4Sentiment.strategyGate.allowMomentumNewEntry, false);
+  assert.equal(q4Sentiment.strategyGate.strictMaxChangePct, 3.5);
+  assert.equal(q4Sentiment.strategyGate.allowShortRebound, false);
+
+  assert.ok(WEAK_MARKET_DEFENSIVE_INDUSTRIES.has('银行'));
+  const displayQ2 = finalizeRecommendationDisplay(
+    [
+      { code: '601288', name: '农业银行', industry: '银行', changePct: 1.8, signalScore: 80, entryAssessment: { allowed: true, contextRisks: [] } },
+      { code: '688041', name: '海光信息', industry: '半导体', changePct: 2.8, signalScore: 84, entryAssessment: { allowed: true, contextRisks: [] } }
+    ],
+    [],
+    { strategyGate: q2Sentiment.strategyGate }
+  );
+  assert.equal(displayQ2.find(x => x.code === '601288').recommendationTier, '环境观察');
+  assert.equal(displayQ2.find(x => x.code === '688041').recommendationTier, '严格推荐');
+
+  const displayQ4 = finalizeRecommendationDisplay(
+    [{ code: '688041', name: '海光信息', industry: '半导体', changePct: 4.1, signalScore: 85, entryAssessment: { allowed: true, contextRisks: [] } }],
+    [],
+    { strategyGate: q4Sentiment.strategyGate }
+  );
+  assert.equal(displayQ4[0].recommendationTier, '环境观察');
+
+  const mkMom = (code, sector, score, mainNetInflow, tier = 'core') => ({
+    code,
+    name: `标的${code}`,
+    signalScore: score,
+    entryAssessment: { status: '可关注', contextRisks: [] },
+    moduleLeaderProfile: { tier },
+    momentumDecision: {
+      passed: true,
+      score,
+      profile: { name: sector, capitalEstimated: false, capitalStale: false, mainNetInflow },
+      entryAssessment: { status: '强势可关注', summary: '放量领涨' }
+    }
+  });
+  assert.deepEqual(
+    finalizeMomentumRecommendations([mkMom('300750', '半导体', 88, 5e8)], undefined, undefined, { strategyGate: q4Sentiment.strategyGate }),
+    []
+  );
+  const momPostClose = finalizeMomentumRecommendations(
+    [
+      mkMom('920001', '北交所概念', 92, 5e8, 'leader'),
+      mkMom('300001', '煤炭行业', 86, -2e8, 'core'),
+      mkMom('688041', '半导体', 88, 6e8, 'leader')
+    ],
+    12,
+    3,
+    { strategyGate: q2Sentiment.strategyGate, observationPhase: { phase: 'closed' } }
+  );
+  assert.equal(momPostClose.length, 1);
+  assert.equal(momPostClose[0].code, '688041');
+  assert.equal(momPostClose[0].entryAssessment.status, '盘后强势·次日分歧低吸观察');
+});
+
+test('报告头部分片提取基准指数防OOM且计划状态无变更不重写磁盘', async () => {
+  const os = require('node:os');
+  const { readReportHeadIndices, loadLocalReportIndexFallback, saveEntryPlanStates } = require('../main');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stock-head-idx-'));
+  const prevRoot = process.env.STOCK_ASSISTANT_DATA_ROOT;
+  try {
+    process.env.STOCK_ASSISTANT_DATA_ROOT = dir;
+    const dayDir = path.join(dir, 'data', 'reports', '2026-12-02');
+    fs.mkdirSync(dayDir, { recursive: true });
+    const reportPath = path.join(dayDir, 'report-r001.json');
+    const head = JSON.stringify({
+      schemaVersion: 2,
+      market: {
+        note: '[包含方括号的文本]',
+        indices: [
+          { code: '000001', name: '上证指数', changePct: 0.42 },
+          { code: '399001', name: '深证成指', changePct: -0.18 },
+          { code: '399006', name: '创业板指', changePct: 1.05 }
+        ]
+      }
+    }, null, 2);
+    // 截断末尾 } 后拼接 12MB 伪造大数据尾块，验证仅读取文件头即可成功解析且不 OOM
+    const padded = head.slice(0, -2) + `,\n  "hugePayload": "${'x'.repeat(12 * 1024 * 1024)}"\n}\n`;
+    fs.writeFileSync(reportPath, padded, 'utf8');
+
+    const extracted = readReportHeadIndices(reportPath);
+    assert.equal(extracted.length, 3);
+    const fallback = loadLocalReportIndexFallback();
+    assert.equal(fallback.shMain.dailyChangePctByDate['2026-12-02'], 0.42);
+    assert.equal(fallback.szMain.dailyChangePctByDate['2026-12-02'], -0.18);
+    assert.equal(fallback.chinext.dailyChangePctByDate['2026-12-02'], 1.05);
+
+    const planRow = { code: '600519', track: 'A', planId: 'p1', state: 'watch', updatedAt: '2026-12-02T07:00:00.000Z' };
+    await saveEntryPlanStates([planRow]);
+    const plansFile = path.join(dir, 'data', 'recommendation-plans.json');
+    const rawFirst = fs.readFileSync(plansFile, 'utf8');
+    assert.equal(rawFirst.trim().includes('\n'), false);
+    const mtime1 = fs.statSync(plansFile).mtimeMs;
+    await new Promise(resolve => setTimeout(resolve, 30));
+    await saveEntryPlanStates([{ ...planRow }]);
+    const mtime2 = fs.statSync(plansFile).mtimeMs;
+    assert.equal(mtime2, mtime1);
+  } finally {
+    if (prevRoot === undefined) delete process.env.STOCK_ASSISTANT_DATA_ROOT;
+    else process.env.STOCK_ASSISTANT_DATA_ROOT = prevRoot;
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });

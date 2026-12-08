@@ -10,6 +10,8 @@
     "replay:experiments": "node scripts/replay-strategy-experiments.cjs",
     "test:ui": "electron tests/ui-smoke.js",
     "test:data-recovery": "node --test tests/history-source-selection.test.js",
+    "test:screening": "node --test tests/screening-equivalence.test.cjs tests/strategy-platform.test.js",
+    "benchmark:screening": "node scripts/benchmark-screening.cjs",
     "audit:data-coverage": "node scripts/resolve-data-coverage.cjs",
     "collect:minute-funds": "node scripts/collect-minute-funds.cjs",
     "measure:favorites": "node scripts/measure-favorites-state.cjs",

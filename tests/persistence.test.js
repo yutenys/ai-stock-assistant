@@ -201,3 +201,39 @@ test('三千条收藏关系压缩后不丢标签关系且去除瞬时分析数�
   assert.equal(hydrated.state.labels[10].stocks[20].analysis,undefined);
   assert.ok(compactBytes < originalBytes * 0.2);
 });
+
+test('atomicWriteJson在Windows瞬时EPERM时自动重试并支持持久锁兜底覆盖与紧凑JSON',async()=>{
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stock-win-lock-'));
+  const file = path.join(dir, 'recommendation-plans.json');
+  await atomicWriteJson(file, {schemaVersion:1, active:{v:1}});
+  const origRename = fs.promises.rename;
+  try {
+    let calls = 0;
+    fs.promises.rename = async (src, dest) => {
+      calls++;
+      if (calls <= 2) {
+        const err = new Error(`EPERM: operation not permitted, rename '${src}' -> '${dest}'`);
+        err.code = 'EPERM';
+        throw err;
+      }
+      return origRename(src, dest);
+    };
+    await atomicWriteJson(file, {schemaVersion:1, active:{v:2}});
+    assert.equal(calls, 3);
+    assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).active.v, 2);
+
+    fs.promises.rename = async (src, dest) => {
+      const err = new Error(`EPERM: operation not permitted, rename '${src}' -> '${dest}'`);
+      err.code = 'EPERM';
+      throw err;
+    };
+    await atomicWriteJson(file, {schemaVersion:1, active:{v:3}}, {compact:true});
+    const raw = fs.readFileSync(file, 'utf8');
+    assert.equal(raw.trim().includes('\n'), false);
+    assert.equal(JSON.parse(raw).active.v, 3);
+    assert.equal(JSON.parse(fs.readFileSync(`${file}.bak`, 'utf8')).active.v, 2);
+  } finally {
+    fs.promises.rename = origRename;
+    fs.rmSync(dir, {recursive:true, force:true});
+  }
+});
