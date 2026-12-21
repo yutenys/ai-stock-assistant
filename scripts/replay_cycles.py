@@ -52,6 +52,8 @@ SESSION_RULES = ('gapRepair', 'sellPressure', 'turnShock', 'panicGap', 'panicTur
                  'costTest', 'recoverLow', 'smoothDip', 'capShock', 'reclaim', 'panicGuard',
                  'ridge', 'ridgeTail', 'ridgeMix', 'guardSize', 'guardIndustry',
                  'guardBeta', 'guardTail', 'guardAfter', 'guardRepair', 'guardQuiet', 'guardTurn',
+                 'reversalConfirm', 'reversalSector', 'supportReclaim', 'quietLeader',
+                 'reversalRank', 'quietRank',
                  'guardDay', 'guardDeep')
 RESEARCH[1] += SESSION_RULES
 BIDS.update(dict.fromkeys(SESSION_RULES, .99))
@@ -424,6 +426,27 @@ def run():
                         stable = extra & (residual[i] > -vol[i])
                         # Never replace primary orders after observing a missed opening fill.
                         after = dip & (np.min(advance[i-3:i]) < .15) & (location > .5)
+                        reversal = (q & ~outflow[i] & (r < -.005) & (r > -.06)
+                                    & (gap[i] < -.01) & (intraday[i] > .012)
+                                    & (relturn[i] < 1.3) & (vol[i] < .05)
+                                    & (location > .6) & (rising > advance[i-1]))
+                        reversal_sector = reversal & (sector_up > .5) & (month[i] > peer_return)
+                        support_reclaim = (q & ~outflow[i] & (r < 0) & (r > -.045)
+                                           & (location > .55) & (trend[i] > 0)
+                                           & (fast[i] < 0) & (relturn[i] < 1.2)
+                                           & (rising > advance[i-1]))
+                        quiet_leader = (q & ~outflow[i] & (r < 0) & (r > -.04)
+                                        & (peer_return > 0) & (month[i] > peer_return)
+                                        & (sector_up > .5) & (relturn[i] < 1.2)
+                                        & (vol[i] < .05) & (location > .5))
+                        reversal_rank = (np.nan_to_num(intraday[i] / np.maximum(vol[i], .01), nan=-9)
+                                         + 2 * np.nan_to_num(sector_up, nan=0)
+                                         + np.nan_to_num(location, nan=0)
+                                         - np.nan_to_num(relturn[i], nan=2))
+                        quiet_rank = (2 * np.nan_to_num(month[i] - peer_return, nan=-1)
+                                      + np.nan_to_num(sector_up, nan=0)
+                                      + np.nan_to_num(location, nan=0)
+                                      - np.nan_to_num(relturn[i], nan=2))
                         supplements = {
                             'guardSize': extra & (size_up < .15),
                             'guardIndustry': extra & (sector_up < .15) & (rising < .5),
@@ -433,9 +456,17 @@ def run():
                             'guardRepair': after & (rising > .5),
                             'guardQuiet': after & (ratio[i] < 1) & (residual[i] > -vol[i]),
                             'guardTurn': dip & (advance[i-1] < .3) & (rising > .5) & (location > .5),
+                            'reversalConfirm': reversal,
+                            'reversalSector': reversal_sector,
+                            'supportReclaim': support_reclaim,
+                            'quietLeader': quiet_leader,
                         }
                         rules.extend((name, core if core.any() else mask, liquid[i])
                                      for name, mask in supplements.items())
+                        rules.extend([
+                            ('reversalRank', reversal, reversal_rank),
+                            ('quietRank', quiet_leader, quiet_rank),
+                        ])
                         rules.extend([
                             ('ridge', ranked, net_score),
                             ('ridgeTail', ranked & (rising < .3), win_score),
