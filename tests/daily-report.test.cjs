@@ -737,3 +737,69 @@ test('报告单列F题材首板研究且明确影子权限', () => {
   assert.match(html,/仅作影子观察，不授予买入权限/);
   assert.match(html,/真实首封时间缺失/);
 });
+
+test('R2日报分别显示有效资金日期与双组成熟数',()=>{
+  const A={newTradingDays:4,matureEpisodes:2,baselineMatureEpisodes:3,status:'pending'};
+  const report=buildDailyReport({tradeDate:'2026-12-23',publishedOutcomes:{horizons:[1],counts:{},
+    shadowReplay:{variants:[{id:'R2',validation:{A}}]}}});
+  assert.match(renderDailyReportHtml(report),/A：有效记录 4\/40 日，成熟 2\/30，对照 3\/30/);
+});
+
+test('日报落盘自动剥离shadowReplay明细数组、紧凑序列化并对undefined字段幂等去重', async () => {
+  const { DailyReportStore } = require('../lib/report-service');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'report-compact-'));
+  try {
+    const store = new DailyReportStore(root);
+    const report = buildDailyReport({
+      tradeDate: '2026-12-08',
+      stable: [],
+      momentum: [],
+      closingQuotes: [],
+      favoriteBatchPerformance: { sampleSize: 3, meanReturnPct: 1.5 },
+      publishedOutcomes: {
+        horizons: [1],
+        counts: { publishedBatches: 1, publishedSignals: 1, episodes: 0 },
+        episodes: undefined,
+        favoriteBatchPerformance: { sampleSize: 3, meanReturnPct: 1.5 },
+        shadowReplay: {
+          reason: '同资金影子回放测试',
+          variants: [{
+            id: 'baseline',
+            baselineId: 'baseline',
+            shadowOnly: true,
+            promotionAllowed: false,
+            valuationStatus: 'complete',
+            coverage: { executed: 2, missing: 0, unexecuted: 1 },
+            netReturnPct: 3.25,
+            validation: { A: { netReturnPct: 3.25 } },
+            records: Array.from({ length: 50 }, (_, i) => ({ code: '600001', i })),
+            trades: [{ code: '600001' }],
+            equityCurve: [{ tradeDate: '2026-12-08', equity: 103250 }],
+            account: { cash: 50000 },
+            missingMarks: []
+          }]
+        }
+      }
+    });
+    const r1 = await store.save('2026-12-08', report, { modelVersion: 'v1' });
+    const r2 = await store.save('2026-12-08', report, { modelVersion: 'v1' });
+    assert.equal(r1.revision, 1);
+    assert.equal(r2.revision, 1);
+    assert.equal(r2.unchanged, true);
+    const savedJsonPath = path.join(root, '2026-12-08', 'report-r001.json');
+    const raw = fs.readFileSync(savedJsonPath, 'utf8');
+    assert.equal(raw.trim().includes('\n'), false);
+    const parsed = JSON.parse(raw);
+    const v = parsed.publishedOutcomes.shadowReplay.variants[0];
+    assert.equal(v.records, undefined);
+    assert.equal(v.trades, undefined);
+    assert.equal(v.equityCurve, undefined);
+    assert.equal(v.account, undefined);
+    assert.equal(v.netReturnPct, 3.25);
+    assert.equal(parsed.publishedOutcomes.favoriteBatchPerformance, undefined);
+    const html = fs.readFileSync(path.join(root, '2026-12-08', 'report-r001.html'), 'utf8');
+    assert.match(html, /\+3\.25%/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

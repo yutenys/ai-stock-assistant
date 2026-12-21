@@ -6,6 +6,16 @@ const path = require('node:path');
 const {evaluatePublishedEpisodes,mergeSavedReportCloses,assessForwardValidation,
   summarizePublishedDecisionFunnel} = require('../lib/recommendation-outcomes');
 
+test('默认长期观察按第120个交易日收盘结算，不提前成熟',()=>{
+  const day='2026-09-21';
+  let target=day;
+  for(let i=0;i<120;i++) target=nextTradingDay(target);
+  const data=new Map([['600001',{adjustment:'none',bars:[{date:target,close:12,isFinal:true}]}]]);
+  const evaluate=asOfDate=>evaluatePublishedEpisodes([batch('long',day)],data,{asOfDate}).episodes[0].observations[120];
+  assert.equal(evaluate('2026-12-18').status,'immature');
+  assert.equal(evaluate(target).status,'observed');
+});
+
 test('触发漏斗区分无事件、证据不合格及已过期计划', () => {
   const rows = [
     {rawTriggerSeen:true,triggerEvents:[],execution:{status:'unverified'}},

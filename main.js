@@ -31,7 +31,7 @@ const {evaluateThemeEntry} = require('./lib/theme-entry');
 const {evaluateThemeFirstBoard} = require('./lib/theme-first-board');
 const {buildThemeRegimes} = require('./lib/theme-regime');
 const {createThemeShadowManifest,evaluateThemeShadowExperiments} = require('./lib/theme-shadow-experiments');
-const {evaluateMarketDiffusionShadow} = require('./lib/market-diffusion-shadow');
+const {evaluateMarketDiffusionShadow,evaluateFlowShadow} = require('./lib/market-diffusion-shadow');
 const {createStrategyExperimentManifest,createWeeklyQualityManifest,evaluateWeeklyQualityShadow,
   evaluateStrategyExperiments,replayStrategyExperiments,buildExperimentReplayInput} = require('./lib/strategy-experiments');
 const {evaluatePublishedEpisodes,mergeSavedReportCloses,assessForwardValidation} = require('./lib/recommendation-outcomes');
@@ -68,6 +68,43 @@ const marketHistoryCache = new Map();
 const newsLifecycleCache = new Map();
 let newsLifecycleLoaded = false;
 const newsLifecycleLoadedKeys = new Set();
+
+const CACHE_MAX_ENTRIES = new WeakMap([
+  [quoteCache, 6500],
+  [companyProfileCache, 400],
+  [stockNewsCache, 150],
+  [stockHistoryCache, 80],
+  [stockFinancialCache, 300],
+  [stockChartCache, 60],
+  [stockFundFlowCache, 300],
+  [stockFundFlowHistoryCache, 300],
+  [stockRiskCache, 400],
+  [marketNewsCache, 20],
+  [marketHistoryCache, 350],
+  [newsLifecycleCache, 200]
+]);
+
+function setBoundedCacheEntry(cache, key, value, maxEntries = CACHE_MAX_ENTRIES.get(cache) || 500, onEvict = null) {
+  if (cache.has(key)) cache.delete(key);
+  cache.set(key, value);
+  while (cache.size > maxEntries) {
+    const oldest = cache.keys().next().value;
+    cache.delete(oldest);
+    if (onEvict) onEvict(oldest);
+  }
+  return value;
+}
+
+function setQuoteCache(code, quote) {
+  return setBoundedCacheEntry(quoteCache, code, quote, 6500);
+}
+
+function setNewsLifecycleCache(key, rows) {
+  return setBoundedCacheEntry(newsLifecycleCache, key, rows, 200, evictedKey => {
+    newsLifecycleLoadedKeys.delete(evictedKey);
+  });
+}
+
 let marketOverviewCache = null;
 let stockDirectoryCache = null;
 let stockDirectoryFetchedAt = 0;
@@ -104,19 +141,57 @@ function isExplosiveVolume(value) {
   return Number.isFinite(ratio) && ratio > CONTROLLED_VOLUME_MAX;
 }
 
-function readTimedCache(cache, key, maxAgeMs) {
+function readTimedCache(cache, key, maxAgeMs, deleteExpired = true) {
   const entry = cache.get(key);
-  return entry && Date.now() - entry.savedAt < maxAgeMs ? entry.value : null;
+  if (!entry) return null;
+  if (Date.now() - entry.savedAt >= maxAgeMs) {
+    if (deleteExpired) cache.delete(key);
+    return null;
+  }
+  cache.delete(key);
+  cache.set(key, entry);
+  return entry.value;
 }
 
 function writeTimedCache(cache, key, value) {
-  cache.set(key, { savedAt: Date.now(), value });
+  const maxEntries = CACHE_MAX_ENTRIES.get(cache) || 500;
+  setBoundedCacheEntry(cache, key, { savedAt: Date.now(), value }, maxEntries);
   return value;
+}
+
+function sweepExpiredMemoryCaches(now = Date.now()) {
+  const timedSpecs = [
+    [companyProfileCache, 6 * 3600 * 1000],
+    [stockNewsCache, 30 * 60 * 1000],
+    [stockHistoryCache, 15 * 60 * 1000],
+    [stockFinancialCache, 6 * 3600 * 1000],
+    [stockChartCache, 30 * 60 * 1000],
+    [stockFundFlowCache, 30 * 60 * 1000],
+    [stockFundFlowHistoryCache, 24 * 3600 * 1000],
+    [stockRiskCache, 6 * 3600 * 1000],
+    [marketNewsCache, 30 * 60 * 1000],
+    [marketHistoryCache, 30 * 60 * 1000]
+  ];
+  for (const [cache, ttlMs] of timedSpecs) {
+    for (const [key, entry] of cache.entries()) {
+      if (!entry || now - entry.savedAt >= ttlMs) cache.delete(key);
+    }
+  }
+  if (typeof localStockHistoryTailCache !== 'undefined') {
+    for (const [key, entry] of localStockHistoryTailCache.entries()) {
+      if (!entry || now - entry.loadedAt >= 15 * 60 * 1000) localStockHistoryTailCache.delete(key);
+    }
+  }
+}
+
+if (typeof setInterval === 'function') {
+  const cacheSweepTimer = setInterval(() => sweepExpiredMemoryCaches(), 5 * 60 * 1000);
+  if (typeof cacheSweepTimer.unref === 'function') cacheSweepTimer.unref();
 }
 
 function readDailyFundFlowHistoryCache(cache, key, endDate, force, today = chinaClockParts().date) {
   if (force) return null;
-  const recent = readTimedCache(cache, key, 2 * 60 * 1000);
+  const recent = readTimedCache(cache, key, 2 * 60 * 1000, false);
   if (recent) return recent;
   if (!endDate || endDate >= today) return null;
   const historical = readTimedCache(cache, key, 24 * 60 * 60 * 1000);
@@ -446,7 +521,7 @@ function writeDiskCache(name, data) {
       await fs.promises.rm(legacyBackup, {force:true}).catch(() => {});
       await fs.promises.rename(file,legacyBackup);
     }
-    try { await atomicWriteJson(file, { savedAt: Date.now(), data }); }
+    try { await atomicWriteJson(file, { savedAt: Date.now(), data }, { compact: true }); }
     catch (error) {
       if (legacyBackup && !fs.existsSync(file)) await fs.promises.rename(legacyBackup,file).catch(() => {});
       throw error;
@@ -1468,16 +1543,20 @@ function readLocalRecentHistoryBars(code, maxBars = 36) {
   const mem = readTimedCache(marketHistoryCache, clean, 10 * 60 * 1000);
   if (Array.isArray(mem) && mem.length >= 2) return mem.slice(-maxBars);
   const cachedTail = localStockHistoryTailCache.get(clean);
-  if (cachedTail && Date.now() - cachedTail.loadedAt < 5 * 60 * 1000) return cachedTail.bars;
+  if (cachedTail && Date.now() - cachedTail.loadedAt < 5 * 60 * 1000) {
+    localStockHistoryTailCache.delete(clean);
+    localStockHistoryTailCache.set(clean, cachedTail);
+    return cachedTail.bars;
+  }
   try {
     const fp = path.join(dataRootPath(), 'data', 'market-history', clean.slice(0, 2), `${clean}.json`);
     if (!fs.existsSync(fp)) return null;
     const raw = JSON.parse(fs.readFileSync(fp, 'utf8'));
     const bars = (Array.isArray(raw?.bars) ? raw.bars : Array.isArray(raw) ? raw : [])
       .filter(b => b && finiteNumber(b.close) > 0)
-      .slice(-maxBars);
-    if (localStockHistoryTailCache.size > 2500) localStockHistoryTailCache.clear();
-    localStockHistoryTailCache.set(clean, { loadedAt: Date.now(), bars });
+      .slice(-maxBars)
+      .map(b => ({ date: String(b.date || '').slice(0, 10), close: Number(b.close) }));
+    setBoundedCacheEntry(localStockHistoryTailCache, clean, { loadedAt: Date.now(), bars }, 6500);
     return bars;
   } catch {
     return null;
@@ -1781,24 +1860,25 @@ function assessSectorCapitalTrend(row) {
   const windowComparable = row.windowContract?.comparable !== false;
   const net = finiteNumber(row.mainNetInflow), net3 = windowComparable ? finiteNumber(row.mainNet3) : null;
   const net5 = windowComparable ? finiteNumber(row.mainNet5) : null, net10 = windowComparable ? finiteNumber(row.mainNet10) : null;
-  const valid = net !== null && !row.capitalEstimated && !row.capitalStale;
+  const valid = hasDirectSectorFlow(row);
   const available = valid && (net5 !== null || net10 !== null);
   // Rolling windows overlap; subtraction isolates the earlier days.
   const prior4Net = net5 !== null && net !== null ? net5 - net : null;
   const prior5Net = net10 !== null && net5 !== null ? net10 - net5 : null;
   const prior2Net = net3 !== null && net !== null ? net3 - net : null;
   const recentOutflow = valid && net3 !== null && net3 < 0 && finiteNumber(row.mainNetPct3) !== null && row.mainNetPct3 <= -3;
-  const weakening = valid && net < 0 && Number(row.mainNetPct) <= -3 || recentOutflow;
+  const reversed = valid && net < 0 && prior2Net > 0;
+  const weakening = (valid && net < 0 && Number(row.mainNetPct) <= -3) || recentOutflow;
   const decelerating = valid && net > 0 && prior2Net > 0 && net * 1.5 < prior2Net / 2;
   const confirmed = available && !weakening && net > 0 && net5 > 0 && prior4Net > 0 && prior5Net > 0 && (prior2Net === null || prior2Net > 0);
   const recovering = available && !weakening && net > 0 && prior4Net > 0 && prior5Net !== null && prior5Net <= 0 && (prior2Net === null || prior2Net > 0);
-  const phase = !valid ? '资金时效待核验' : !available ? '单日资金待确认'
+  const phase = !valid ? '资金时效待核验' : reversed ? '前两日合计流入，当日转出' : !available ? '单日资金待确认'
     : recentOutflow ? '近期资金转出'
     : net <= 0 ? net5 > 0 ? '流入后退潮' : '资金持续偏弱'
       : confirmed ? '持续流入' : recovering ? '阶段回流待确认' : '当日转入待确认';
   const amount = value => value === null ? '未提供' : `${value < 0 ? '-' : '+'}${formatCapitalAmount(value)}`;
   const scoreAdjustment = !valid ? 0 : weakening ? -12 : confirmed ? 6 : available && net > 0 ? -3 : 0;
-  return {available, confirmed, recovering, weakening, decelerating, phase,windowComparable,
+  return {available, confirmed, recovering, weakening, reversed, decelerating, phase,windowComparable,
     researchPhase:decelerating ? '资金流入放缓' : phase, prior2Net, prior4Net, prior5Net,
     scoreAdjustment,researchScoreAdjustment:decelerating ? -6 : scoreAdjustment,
     summary:`${phase}；真实主力净额当日${amount(net)}、3日${amount(net3)}、5日${amount(net5)}、10日${amount(net10)}；前5日${amount(prior5Net)}、近5日剔除当日${amount(prior4Net)}（滚动窗口不相加，不代表连续每日流入）`};
@@ -1816,7 +1896,7 @@ function classifySectorRotationPhase(row) {
       : trend.confirmed && concentrated ? '龙头集中'
         : trend.confirmed && breadth !== null && breadth >= 60 ? '扩散确认'
           : trend.recovering ? '试探回流'
-            : Number(row?.mainNetInflow) > 0 ? '单日试探'
+              : hasDirectSectorFlow(row) && Number(row.mainNetInflow) > 0 ? '单日试探'
               : '轮动待确认';
   const researchPhase = row?.rotationIntraday?.retreating ? '退潮'
     : trend.decelerating && (crowded || concentrated) ? '拥挤分歧'
@@ -2054,6 +2134,7 @@ async function fetchSectorBoardMemberCodes(board, force = false) {
   const dateAligned = !board.capitalTradeDate || !tradeDate || board.capitalTradeDate === tradeDate;
   const capital = {
     available:codes.length >= 5 && coverage >= .6 && boardNet !== null && dateAligned,
+    observedAt:new Date().toISOString(),
     coverage,
     tradeDate,
     dateAligned,
@@ -2136,26 +2217,40 @@ function mergeCurrentStructureQuotes(quotes, screening, {cutoffAt = new Date().t
   });
 }
 
+function hasDirectSectorFlow(row, date = '') {
+  return Boolean(row && !row.capitalEstimated && !row.capitalStale && row.capitalIndependent !== false
+    && (!date || row.capitalTradeDate === date) && finiteNumber(row.mainNetInflow) !== null);
+}
+
 function mergeSectorCapitalRows(rotation, capitalRows, marketQuotes = [], tradeDate = '') {
   tradeDate ||= (marketQuotes || []).map(row => row.tradeDate).filter(Boolean).sort().at(-1) || '';
   capitalRows = (capitalRows || []).filter(isSectorRotationTheme);
   const baseRows = rotation?.sectors || [];
   const baseByName = new Map(baseRows.map(item => [normalizeSectorCapitalName(item.name), item]));
-  const directValues = (capitalRows || []).filter(item=>!item.capitalStale && (!tradeDate || item.capitalTradeDate === tradeDate)).map(item => finiteNumber(item.mainNetInflow)).filter(value => value !== null);
-  const mergedByName = new Map();
-  (capitalRows || []).forEach(row => {
-    row = {...row, capitalStale:Boolean(row.capitalStale || tradeDate && row.capitalTradeDate !== tradeDate)};
+  // Resolve duplicate snapshots before ranking: a large old inflow must not hide a reversal.
+  const latest = new Map();
+  for (const row of capitalRows) {
     const name = normalizeSectorCapitalName(row.name);
-    if (!name) return;
-    const current = mergedByName.get(name);
-    if (current && Math.abs(Number(current.mainNetInflow || 0)) >= Math.abs(Number(row.mainNetInflow || 0))) return;
+    if (!name) continue;
+    const prior = latest.get(name);
+    if (prior) {
+      const quality = Number(hasDirectSectorFlow(row,tradeDate)) - Number(hasDirectSectorFlow(prior,tradeDate));
+      const recency = (Date.parse(row.capitalObservedAt) || 0) - (Date.parse(prior.capitalObservedAt) || 0);
+      if ((quality || recency || Math.abs(Number(row.mainNetInflow || 0)) - Math.abs(Number(prior.mainNetInflow || 0))) <= 0) continue;
+    }
+    latest.set(name,row);
+  }
+  const directValues = [...latest.values()].filter(row=>hasDirectSectorFlow(row,tradeDate)).map(row=>Number(row.mainNetInflow));
+  const mergedByName = new Map();
+  latest.forEach((row,name) => {
+    row = {...row, capitalStale:Boolean(row.capitalStale || tradeDate && row.capitalTradeDate !== tradeDate)};
     const base = baseByName.get(name) || {};
     const memberCodes = [...new Set((row.memberCodes || []).map(code => String(code || '').slice(-6)).filter(Boolean))];
     const memberStats = sectorQuoteStats(memberCodes, marketQuotes);
     const stats = memberStats || base;
     const mainNetInflow = finiteNumber(row.mainNetInflow);
     const mainNetPct = finiteNumber(row.mainNetPct);
-    const direct = mainNetInflow !== null && !row.capitalStale;
+    const direct = hasDirectSectorFlow(row);
     const breadthCount = stats.changes?.length ?? Number(stats.count || 0);
     const breadthAvailable = breadthCount > 0 && finiteNumber(stats.upRatio) !== null;
     const coverage = memberCodes.length ? Math.min(1, breadthCount / memberCodes.length) : breadthAvailable ? 1 : 0;
@@ -2200,7 +2295,7 @@ function mergeSectorCapitalRows(rotation, capitalRows, marketQuotes = [], tradeD
       mainNetInflow,
       mainNetPct,
       capitalRank:Number(row.capitalRank) || null,
-      capitalEstimated:mainNetInflow === null,
+      capitalEstimated:Boolean(row.capitalEstimated || mainNetInflow === null),
       capitalSource:row.source || stats.source || '全市场行业涨幅、上涨广度与成交活跃度',
       capitalFetchedAt:row.fetchedAt || '',
       rotationScore,
@@ -3704,7 +3799,7 @@ function selectRotationPriorityCandidates(scored, sectors, options = {}) {
 }
 
 function momentumRecommendationDecision(item) {
-  const profile = (item?.rotationProfiles || []).find(row => row.capitalIndependent !== false && !row.capitalEstimated && !row.capitalStale && !row.rotationIntraday?.retreating
+  const profile = (item?.rotationProfiles || []).find(row => hasDirectSectorFlow(row,item.tradeDate) && !row.rotationIntraday?.retreating
     && !row.participation?.divergent && !row.participation?.capitalConcentrated
     && !assessSectorCapitalTrend(row).weakening && Number(row.mainNetInflow) > 0 && Number(row.mainNetPct) > 0);
   const nearHigh = Number(item?.high) > 0 ? Number(item.price) / Number(item.high) : 0;
@@ -3884,12 +3979,12 @@ function summarizeNews(news, sinceDate = '', options = {}) {
     const lifecycleFile = `news-event-lifecycle-${lifecycleKey.replace(/[^a-z0-9-]/gi,'_')}`;
     if (!newsLifecycleLoaded) {
       const saved = readDiskCache('news-event-lifecycle', 365 * 24 * 60 * 60 * 1000) || {};
-      Object.entries(saved).forEach(([key, rows]) => newsLifecycleCache.set(key, Array.isArray(rows) ? rows : []));
+      Object.entries(saved).forEach(([key, rows]) => setNewsLifecycleCache(key, Array.isArray(rows) ? rows : []));
       newsLifecycleLoaded = true;
     }
     if (!newsLifecycleLoadedKeys.has(lifecycleKey)) {
       const savedRows = readDiskCache(lifecycleFile, 365 * 24 * 60 * 60 * 1000);
-      if (Array.isArray(savedRows)) newsLifecycleCache.set(lifecycleKey, savedRows);
+      if (Array.isArray(savedRows)) setNewsLifecycleCache(lifecycleKey, savedRows);
       newsLifecycleLoadedKeys.add(lifecycleKey);
     }
     const incoming = normalized.map(({eventId:ignoredId, firstSeenAt:ignoredFirstSeen, ...item}) => item);
@@ -3906,7 +4001,7 @@ function summarizeNews(news, sinceDate = '', options = {}) {
       })
       .slice(0, 50).map(scoreItem);
     if (!options.cutoffAt) {
-      newsLifecycleCache.set(lifecycleKey, normalized);
+      setNewsLifecycleCache(lifecycleKey, normalized);
       writeDiskCache(lifecycleFile, normalized);
     }
   }
@@ -4458,6 +4553,7 @@ async function attachEntryPlanLifecycle(result) {
         marketRegime:{...result.marketRegime,tradeDate:result.tradeDate,observedAt:result.quoteObservedAt},
         sector:sector ? {...sector,tradeDate:sector.capitalTradeDate,observedAt:sector.capitalObservedAt,
           stale:sector.capitalStale,estimated:sector.capitalEstimated} : null}));
+      planned.shadowExperiments.push(evaluateFlowShadow(sector,result.tradeDate,decisionAt));
       planned.shadowExperiments.push(evaluateMarketDiffusionShadow({...planned,track},{
         tradeDate:result.tradeDate,cutoffAt:decisionAt,observedAt:result.quoteObservedAt,
         breadth:result.breadth,sectors:result.sectors}));
@@ -4465,7 +4561,7 @@ async function attachEntryPlanLifecycle(result) {
         tradeDate:result.tradeDate,cutoffAt:decisionAt,
         entryPermission:formalPermission,entryAssessment:{allowed:item.entryAssessment?.allowed},planState,
         decisionEvent:planState.decisionEvent,themes:resolveStockRotationProfiles(item,result.sectors).map(row=>row.name),
-        shadowExperiments:planned.shadowExperiments.filter(row=>['H5','H6','H7','Q1','Q2','Q3','S1','S2','S3','S4','R1'].includes(row.id)),
+        shadowExperiments:planned.shadowExperiments.filter(row=>['H5','H6','H7','Q1','Q2','Q3','S1','S2','S3','S4','R1','R2'].includes(row.id)),
         intradayPlanState:planned.intradayPlanState ? {
           planId:planned.intradayPlanState.planId,state:planned.intradayPlanState.state,
           currentPermission:planned.intradayPlanState.currentPermission,
@@ -5114,7 +5210,7 @@ function classifyMarketRegime(overview = {}, previous = null, priorClose = null)
     && !row.participation?.divergent && !row.participation?.capitalConcentrated && !assessSectorCapitalTrend(row).weakening
     && !row.participation?.sampleLimited && !row.rotationPhase?.sampleLimited
     && Number(row.changePct) >= 1.5
-    && Number(row.upRatio) >= .65 && (!row.capitalStale && !row.capitalEstimated ? Number(row.mainNetInflow) > 0 : Number(row.rotationScore) >= 65));
+    && Number(row.upRatio) >= .65 && hasDirectSectorFlow(row,overview.tradeDate) && Number(row.mainNetInflow) > 0);
   const limitUp = Number(overview?.limits?.upCount || 0), limitDown = Number(overview?.limits?.downCount || 0);
   const broadWeak = upRatio !== null && upRatio <= .35 || indexAverage !== null && indexAverage <= -1;
   const broadStrong = upRatio !== null && upRatio >= .65 && (indexAverage === null || indexAverage >= 0);
@@ -5158,31 +5254,37 @@ function applyEntryContextAssessment(analysis, { newsContext = null, riskProfile
   const usGrowthRisk = hasOverseas && !overseas.stale && overseas.severity === 'high' && isUSGrowthSensitive(subject);
   const profiles = subject?.rotationProfiles || resolveStockRotationProfiles(subject, marketOverview?.sectors);
   const industry = normalizeSectorCapitalName(resolveRecommendationIndustry(subject));
+  const sectorDate = marketOverview?.tradeDate || subject?.tradeDate;
   const weakIndustry = profiles.find(row => row.boardType === 'industry' && row.name === industry
-    && assessSectorCapitalTrend(row).weakening);
+    && hasDirectSectorFlow(row,sectorDate) && assessSectorCapitalTrend(row).weakening);
   const localizedNames = marketOverview?.marketRegime?.strongSectors || [];
   const localizedProfile = profiles.find(row => row.businessRelation !== 'member-only'
     && localizedNames.some(name => normalizeSectorCapitalName(name) === normalizeSectorCapitalName(row.name))
-    && !row.capitalEstimated && !row.capitalStale && Number(row.mainNetInflow) > 0
+    && hasDirectSectorFlow(row,sectorDate) && Number(row.mainNetInflow) > 0
     && !row.rotationIntraday?.retreating && !assessSectorCapitalTrend(row).weakening
     && !row.participation?.divergent && !row.participation?.capitalConcentrated);
   const relatedSector = weakIndustry || profiles.find(row => row.boardType === 'industry' && row.name === industry)
     || (marketOverview?.marketRegime?.localized ? localizedProfile : null)
     || profiles.find(row => row.businessRelation !== 'member-only');
   const outsideLocalizedMainline = Boolean(marketOverview?.marketRegime?.localized && !localizedProfile);
-  const directSectorCapital = relatedSector && !relatedSector.capitalEstimated && !relatedSector.capitalStale && finiteNumber(relatedSector.mainNetInflow) !== null;
+  const directSectorCapital = hasDirectSectorFlow(relatedSector,sectorDate);
+  const sectorTrend = directSectorCapital ? assessSectorCapitalTrend(relatedSector) : null;
+  const missingFlow = relatedSector?.capitalStale ? '资金已过期' : relatedSector?.capitalEstimated ? '仅有量价估算'
+    : relatedSector?.capitalIndependent === false ? '重复资金口径' : sectorDate && relatedSector?.capitalTradeDate !== sectorDate
+      ? '资金日期不匹配' : '资金未核验';
   const sectorRotationSummary = relatedSector
-    ? `${relatedSector.name}${relatedSector.rotationState || '轮动中性'}，板块涨跌${signedPercent(relatedSector.changePct)}${Number.isFinite(Number(relatedSector.upRatio)) ? `，上涨占比${(Number(relatedSector.upRatio) * 100).toFixed(0)}%` : ''}${directSectorCapital ? `，主力净${Number(relatedSector.mainNetInflow) >= 0 ? '流入' : '流出'}${formatCapitalAmount(Math.abs(Number(relatedSector.mainNetInflow)))}，占比${signedPercent(relatedSector.mainNetPct)}${relatedSector.capitalRank ? `，资金排名${relatedSector.capitalRank}` : ''}` : '，资金为量价活跃度估算'}`
+    ? `${relatedSector.name}${directSectorCapital ? relatedSector.rotationState || '轮动中性' : '轮动待确认'}，板块涨跌${signedPercent(relatedSector.changePct)}${Number.isFinite(Number(relatedSector.upRatio)) ? `，上涨占比${(Number(relatedSector.upRatio) * 100).toFixed(0)}%` : ''}${directSectorCapital ? `，主力净${Number(relatedSector.mainNetInflow) >= 0 ? '流入' : '流出'}${formatCapitalAmount(Math.abs(Number(relatedSector.mainNetInflow)))}${finiteNumber(relatedSector.mainNetPct) === null ? '' : `，占比${signedPercent(relatedSector.mainNetPct)}`}${relatedSector.capitalRank ? `，资金排名${relatedSector.capitalRank}` : ''}` : `，${missingFlow}`}`
     : '';
   if (sectorRotationSummary) evidence.push(sectorRotationSummary);
   if (relatedSector?.capitalStale) evidence.push('板块资金为过期缓存，不参与当前资金确认');
   if (relatedSector?.rotationTransition?.summary) evidence.push(relatedSector.rotationTransition.summary);
-  if (relatedSector?.capitalTrend?.available) evidence.push(relatedSector.capitalTrend.summary);
+  const trendSummary = sectorTrend?.reversed ? sectorTrend.phase : sectorTrend?.available ? sectorTrend.summary : '';
+  if (trendSummary) evidence.push(trendSummary);
   if (relatedSector?.participation?.summary) evidence.push(relatedSector.participation.summary);
   const sectorRetreating = Boolean(relatedSector?.rotationIntraday?.retreating);
   if (relatedSector?.rotationIntraday?.summary) evidence.push(relatedSector.rotationIntraday.summary);
   const sectorWeak = relatedSector && !relatedSector.capitalStale && (directSectorCapital
-    ? assessSectorCapitalTrend(relatedSector).weakening || Number(relatedSector.mainNetInflow) < 0 && Number(relatedSector.mainNetPct || 0) < 0
+    ? sectorTrend.weakening || Number(relatedSector.mainNetInflow) < 0 && Number(relatedSector.mainNetPct || 0) < 0
     : Number(relatedSector.rotationScore) <= 38 && Number(relatedSector.changePct) <= -2 && Number(relatedSector.upRatio) <= .3);
 
   const contextRisks = [riskProfile?.status === 'risk' ? '公司风险' : '', newsSignal === '偏谨慎' ? '个股消息风险' : '',
@@ -5197,7 +5299,7 @@ function applyEntryContextAssessment(analysis, { newsContext = null, riskProfile
     ...entry,
     contextRisks,
     evidence: [...new Set(evidence)],
-    summary: `${entry.summary} 消息面${hasNews ? `${newsSignal}（${newsContext?.freshness || '时效未知'}）` : '暂无可核验资讯'}，大盘环境${marketLabel}${sectorRotationSummary ? `，${sectorRotationSummary}` : ''}${overseasSummary}。${relatedSector?.capitalTrend?.available ? relatedSector.capitalTrend.summary : ''}${relatedSector?.participation?.summary ? `；${relatedSector.participation.summary}` : ''}`
+    summary: `${entry.summary} 消息面${hasNews ? `${newsSignal}（${newsContext?.freshness || '时效未知'}）` : '暂无可核验资讯'}，大盘环境${marketLabel}${sectorRotationSummary ? `，${sectorRotationSummary}` : ''}${overseasSummary}。${trendSummary}${relatedSector?.participation?.summary ? `；${relatedSector.participation.summary}` : ''}`
   };
   if (noChase && !technicalRisk) {
     entryAssessment = {...entryAssessment, allowed:false, status:'不宜追高', tone:'warning',
@@ -5216,7 +5318,9 @@ function applyEntryContextAssessment(analysis, { newsContext = null, riskProfile
   } else if (outsideLocalizedMainline && !technicalRisk) {
     entryAssessment = { ...entryAssessment, allowed:false, status:'普跌环境，非局部主线', tone:'warning', summary:`${entryAssessment.summary} 当前属于${marketOverview.marketRegime.label}，该股未落在已确认局部强势板块，只保留观察。` };
   } else if (sectorWeak && !technicalRisk) {
-    entryAssessment = { ...entryAssessment, allowed: false, status: '板块退潮，等待确认', tone: 'warning', summary: `${entryAssessment.summary} 所属板块当日或最近3日资金转弱，等待资金回流并核验上涨广度。` };
+    const reason = directSectorCapital ? '所属板块当日或最近3日资金转弱，等待资金回流并核验上涨广度。'
+      : '板块量价和上涨广度偏弱，资金退潮尚未核实。';
+    entryAssessment = { ...entryAssessment, allowed: false, status: '板块退潮，等待确认', tone: 'warning', summary: `${entryAssessment.summary} ${reason}` };
   } else if (sectorRetreating && !technicalRisk) {
     entryAssessment = { ...entryAssessment, allowed:false, status:'板块资金回撤，等待确认', tone:'warning', summary:`${entryAssessment.summary} ${relatedSector.rotationIntraday.summary}，不按盘中峰值确认主线。` };
   } else if (usGrowthRisk && !technicalRisk) {
@@ -7782,7 +7886,7 @@ async function fetchMarketOverview(force = false, favoriteOutcomes = [], onProgr
     const outcomeQuotes = snapshotResult.value.quotes.map(quote => ({
       ...quote, source: '腾讯全市场行情', fetchedAt: quoteFetchedAt, stale: false
     }));
-    outcomeQuotes.forEach(quote => quoteCache.set(quote.code, quote));
+    outcomeQuotes.forEach(quote => setQuoteCache(quote.code, quote));
     outcomeProfile = summarizeRecommendationOutcomes(mergeRecommendationOutcomeBenchmarks(
       mergeRecommendationOutcomeQuotes(favoriteOutcomes, outcomeQuotes), result.indices || []), {requireFreshQuote:true});
     feedbackSignature = outcomeProfile.signature;
@@ -10649,7 +10753,7 @@ async function fetchStockHistory({ code, name, industry = '', sector = '', force
     if (quoteResult.status === 'rejected') throw quoteResult.reason;
     const liveQuote = quoteResult.value[0];
     if (liveQuote?.price > 0 && liveQuote.tradeDate) {
-      quoteCache.set(cacheKey, liveQuote);
+      setQuoteCache(cacheKey, liveQuote);
       history = mergeQuoteIntoHistory(history, liveQuote);
       source = `${source || '历史日线'} + 腾讯最新行情`;
     }
@@ -11238,7 +11342,7 @@ ipcMain.handle('fetch-a-share-quotes', async (_event, codes) => {
           indices: cachedIndices
         })
       };
-      quoteCache.set(code, enrichedQuote);
+      setQuoteCache(code, enrichedQuote);
       quotes.push(enrichedQuote);
       liveCount++;
       return;
@@ -11508,7 +11612,7 @@ function fetchMarketOverviewInWorker(request, onProgress = () => {}) {
         else if (message.result) {
           for (const quote of message.quotes || []) {
             const previous = quoteCache.get(quote.code);
-            if (!previous || Date.parse(quote.fetchedAt) >= (Date.parse(previous.fetchedAt) || 0)) quoteCache.set(quote.code, quote);
+            if (!previous || Date.parse(quote.fetchedAt) >= (Date.parse(previous.fetchedAt) || 0)) setQuoteCache(quote.code, quote);
           }
           marketOverviewCache = { savedAt:Date.now(), value:message.result };
           finish(null, message.result);
@@ -11847,7 +11951,7 @@ async function localPublishedOutcomes(asOfDate) {
   const directory = path.join(dataRootPath(), 'data', 'recommendation-ledger', 'daily');
   const names = await fs.promises.readdir(directory).catch(error => error.code === 'ENOENT' ? [] : Promise.reject(error));
   const dates = names.filter(name => /^\d{4}-\d{2}-\d{2}\.jsonl$/.test(name) && name.slice(0, 10) <= asOfDate)
-    .sort().slice(-100).map(name => name.slice(0, 10));
+    .sort().slice(-140).map(name => name.slice(0, 10));
   const entries = [], seenBatchIds = new Set(), ledgerFailedDates = [];
   let ledgerCacheHits = 0, duplicateBatches = 0;
   for (const date of dates) {
@@ -11869,7 +11973,7 @@ async function localPublishedOutcomes(asOfDate) {
   stage('ledgerRead');
   if (!isMainThread && parentPort) {
     const decisions = evaluatePublishedEpisodes(entries,new Map(),{asOfDate,horizons:[]});
-    decisions.decisionFunnel.scope = '最近100个账本日期';
+    decisions.decisionFunnel.scope = '最近140个账本日期';
     parentPort.postMessage({phase:'ledger',decisionFunnel:decisions.decisionFunnel,
       ledgerDates:dates.length,ledgerCacheHits,ledgerFailedDates,duplicateBatches,
       ledgerErrors:ledgerFailedDates.length});
@@ -11891,7 +11995,7 @@ async function localPublishedOutcomes(asOfDate) {
   const historyRefresh = await refreshPublishedHistories(codes,byCode,store,asOfDate);
   stage('historyRefresh');
   const reportStore = dailyReportStore();
-  const reportDates = (await reportStore.list()).filter(row => row.tradeDate <= asOfDate).slice(0, 100);
+  const reportDates = (await reportStore.list()).filter(row => row.tradeDate <= asOfDate).slice(0, 140);
   const savedReports = await settleWithConcurrency(reportDates, 6, row => reportStore.loadCloseObservations(row.tradeDate));
   const {histories:observedHistories,added:savedCloseCount} = mergeSavedReportCloses(byCode,
     savedReports.filter(row => row.status === 'fulfilled').map(row => row.value?.report).filter(Boolean),{asOfDate});
@@ -11900,7 +12004,7 @@ async function localPublishedOutcomes(asOfDate) {
   if (!isMainThread && parentPort) parentPort.postMessage({phase:'favorites',favoriteBatchPerformance});
   const evaluation = evaluatePublishedEpisodes(entries, observedHistories, {asOfDate});
   evaluation.duplicateBatches += duplicateBatches;
-  evaluation.decisionFunnel.scope = '最近100个账本日期';
+  evaluation.decisionFunnel.scope = '最近140个账本日期';
   stage('episodeEvaluation');
   const forwardValidation = assessForwardValidation(evaluation, {
     freezeDate:RECOMMENDATION_MODEL_VERSION.slice(0,10),modelVersion:RECOMMENDATION_MODEL_VERSION,asOfDate
@@ -12859,6 +12963,11 @@ module.exports = {
   readReportHeadIndices,
   loadLocalReportIndexFallback,
   saveEntryPlanStates,
+  readTimedCache,
+  writeTimedCache,
+  setBoundedCacheEntry,
+  CACHE_MAX_ENTRIES,
+  sweepExpiredMemoryCaches,
   fetchLiveNews,
   settleWithConcurrency
 };

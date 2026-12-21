@@ -494,6 +494,45 @@ test('主线名单不受展示六项限制且集中拉动不确认扩散', () =>
   assert.ok(!result.strongSectors.includes('集中'));
 });
 
+test('轮动资金按证据时效去重，过期或估算不能覆盖当日真实流出', () => {
+  const date='2026-12-10';
+  const current={name:'软件',capitalTradeDate:date,mainNetInflow:-100,mainNetPct:-4,capitalObservedAt:date+'T06:50:00Z'};
+  for (const extra of [{capitalTradeDate:'2026-12-09'}, {capitalEstimated:true}, {capitalObservedAt:date+'T05:20:00Z'}]) {
+    const old={...current,mainNetInflow:10000,mainNetPct:8,...extra};
+    for (const rows of [[old,current],[current,old]]) {
+      const sector=mergeSectorCapitalRows({sectors:[]},rows,[],date).sectors[0];
+      assert.equal(sector.mainNetInflow,-100);
+      assert.equal(sector.capitalTrend.weakening,true);
+    }
+  }
+});
+
+test('轮动资金不能用估算、过期或重复板块确认局部主线', () => {
+  const sector={name:'软件',rotationScore:95,changePct:4,upRatio:.9,mainNetInflow:100};
+  const regime=row=>classifyMarketRegime({breadth:{up:1200,down:3500},sectors:[row]}).strongSectorCount;
+  assert.equal(regime(sector),1);
+  for (const flag of [{capitalStale:true},{capitalEstimated:true},{capitalIndependent:false}]) {
+    assert.equal(regime({...sector,...flag}),0);
+  }
+  const merged=mergeSectorCapitalRows({sectors:[]},[{...sector,capitalEstimated:true}]).sectors[0];
+  assert.equal(merged.capitalEstimated,true);
+  assert.equal(merged.rotationPhase.phase,'轮动待确认');
+});
+
+test('轮动资金转出不依赖占比，异日资金不能给强势追踪背书', () => {
+  const profile={name:'软件',boardType:'industry',mainNetInflow:-1e8,mainNet3:2e8,capitalTradeDate:'2026-12-10'};
+  const assess=row=>applyEntryContextAssessment({entryAssessment:{allowed:true,summary:'技术确认'},tradePlan:{enabled:true}},
+    {subject:{industry:'软件',rotationProfiles:[row]},marketOverview:{tradeDate:'2026-12-10'}}).entryAssessment;
+  assert.equal(assess(profile).allowed,true);
+  assert.equal(assess({...profile,mainNetPct:-4}).allowed,false);
+  assert.match(assess(profile).summary,/前两日/);
+  assert.equal(assessSectorCapitalTrend({...profile,windowContract:{comparable:false}}).weakening,false);
+  const old={...profile,mainNetInflow:1e8,mainNetPct:3,capitalTradeDate:'2026-12-09'};
+  assert.equal(momentumRecommendationDecision({tradeDate:'2026-12-10',code:'600001',price:10,high:10,
+    changePct:5,amount:1e8,rotationProfiles:[old]}).passed,false);
+  assert.match(assess(old).summary,/资金日期不匹配/);
+});
+
 test('回踩通道允许缩量低涨幅，但仍排除失去资金确认的板块', () => {
   const profile={name:'风电设备',capitalEstimated:false,mainNetInflow:1e8,mainNetPct:2,rotationScore:80};
   const item={code:'600001',price:10.4,high:10.5,changePct:-.5,amount:1e8,snapshotVolumeRatio:.9,
@@ -4206,4 +4245,19 @@ test('报告头部分片提取基准指数防OOM且计划状态无变更不重�
     else process.env.STOCK_ASSISTANT_DATA_ROOT = prevRoot;
     fs.rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('内存timedCache严格执行LRU上限淘汰并清理过期条目防长期运行OOM', () => {
+  const { readTimedCache, writeTimedCache, setBoundedCacheEntry } = require('../main');
+  const m = new Map();
+  for (let i = 0; i < 6; i++) setBoundedCacheEntry(m, `k${i}`, i, 4);
+  assert.deepEqual([...m.keys()], ['k2', 'k3', 'k4', 'k5']);
+  const timed = new Map();
+  for (let i = 0; i < 505; i++) writeTimedCache(timed, `s${i}`, i);
+  assert.equal(timed.size, 500);
+  assert.equal(readTimedCache(timed, 's0', 60000), null);
+  assert.equal(readTimedCache(timed, 's504', 60000), 504);
+  timed.set('expired', { savedAt: Date.now() - 120000, value: 99 });
+  assert.equal(readTimedCache(timed, 'expired', 60000), null);
+  assert.equal(timed.has('expired'), false);
 });

@@ -111,6 +111,35 @@ test('每周质量回放有独立基线且未达到前瞻样本时保持 pending
   assert.equal(output.variants.find(row=>row.id==='S4').validation.B.status,'pending');
 });
 
+test('R2 requires frozen sector evidence and counts distinct observed sessions only', () => {
+  const {evaluateFlowShadow}=require('../lib/market-diffusion-shadow');
+  const day='2026-12-22', cutoffAt=at(day);
+  const row={capitalTradeDate:day,capitalObservedAt:day+'T14:50:00+08:00',capitalEstimated:false,capitalStale:false,
+    mainNetInflow:100,memberCapital:{available:true,tradeDate:day,observedAt:day+'T14:50:00+08:00',topPositiveInflow:120,coverage:.8},
+    rotationIntraday:{available:true,retreating:false}};
+  const decide=sector=>evaluateFlowShadow(sector,day,cutoffAt);
+  assert.equal(decide({...row,rotationIntraday:{available:false,retreating:false}}).status,'unknown');
+  assert.equal(decide(row).status,'fail');
+  assert.equal(decide({...row,mainNetInflow:150}).status,'pass');
+  assert.equal(decide({...row,capitalObservedAt:day+'T15:10:00+08:00'}).status,'unknown');
+  assert.equal(decide({...row,memberCapital:null}).status,'unknown');
+  const item=signal('600001',{tradeDate:day,cutoffAt,shadowExperiments:[decide(row)]});
+  const output=replay([item,item,{...item,tradeDate:'2026-12-23'}],[],{asOfDate:'2027-03-01'});
+  const variant=output.variants.find(v=>v.id==='R2');
+  assert.equal(variant.validation[item.track].newTradingDays,1);
+  assert.equal(variant.validation[item.track].status,'pending');
+  assert.equal(variant.records[0].reason,'sector-flow-not-dispersed');
+  assert.equal(variant.promotionAllowed,false);
+  item.triggerEvent.occurredAt=day+'T14:55:00+08:00';
+  Object.assign(item.analysis.tradePlan,{frozenAt:day+'T09:00:00+08:00',entryExpiryDate:'2026-12-25'});
+  const prices=[23,24,25,28,29,30,31].map(n=>bar('2026-12-'+n));
+  const compare=decision=>replay([{...item,shadowExperiments:[decision]}],prices,{asOfDate:'2026-12-31'})
+    .variants.filter(v=>v.baselineId==='flowBaseline').map(v=>v.coverage.executed);
+  assert.deepEqual(compare(decide(row)),[1,0]);
+  assert.deepEqual(compare(decide({...row,mainNetInflow:150})),[1,1]);
+  assert.deepEqual(compare(decide(null)),[0,0]);
+});
+
 test('R1 replays frozen decisions separately and remains pending before 40 new sessions', () => {
   const day = '2026-11-25';
   const item = signal('600001',{tradeDate:day,cutoffAt:at(day),

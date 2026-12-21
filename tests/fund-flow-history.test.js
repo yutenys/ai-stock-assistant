@@ -234,3 +234,16 @@ test('仅解析JSON或已知JSONP包装，不执行返回脚本', () => {
   assert.throws(() => parseKnownJsonp('<html>blocked</html>'), /JSON/);
   assert.throws(() => parseKnownJsonp('other({"ok":true})', 'callback123'), /JSONP/);
 });
+
+test('FundFlowRequestCoordinator负缓存自动清理过期项并严格限制最大容量防内存泄漏', async () => {
+  let now = Date.parse('2026-12-08T01:00:00.000Z');
+  const coordinator = new FundFlowRequestCoordinator({ now: () => now, negativeTtlMs: 60000 });
+  const emptyLoader = async () => ({ available: false, rows: [] });
+  for (let i = 0; i < 1200; i++) {
+    await coordinator.run({ provider: 'fixture', key: `k${i}` }, emptyLoader);
+  }
+  assert.ok(coordinator.negative.size <= 1000, `Expected <=1000 negative entries, got ${coordinator.negative.size}`);
+  now += 120000;
+  await coordinator.run({ provider: 'fixture', key: 'fresh' }, emptyLoader);
+  assert.equal(coordinator.negative.size, 1);
+});

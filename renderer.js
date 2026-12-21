@@ -64,6 +64,16 @@ const activeChartPeriod = new Map();
 const STORAGE_KEY = 'ai-stock-assistant-state-v1';
 const LIVE_NEWS_PAGE_SIZE = 8;
 
+function setBoundedCache(map, key, value, maxSize = 120){
+  if(map.has(key)) map.delete(key);
+  map.set(key, value);
+  while(map.size > maxSize){
+    const oldest = map.keys().next().value;
+    map.delete(oldest);
+  }
+  return value;
+}
+
 async function settleWithConcurrency(items, limit, task){
   const results = new Array(items.length);
   let cursor = 0;
@@ -1289,7 +1299,7 @@ async function hydrateUserState(){
     let browserUpdated = 0;
     try{ browserUpdated = Date.parse(JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}').updatedAt || '') || 0; }catch{}
     if(fileUpdated >= browserUpdated && applyPersistedState(result.value)){
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(result.value));
+      try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(result.value)); }catch{}
       renderStocks();
       if(result.missingEvidence) notify(`收藏数据已加载，但有 ${result.missingEvidence} 条历史证据缺失，已保留收藏关系并停止补造旧结论`, 'warn');
       if(Number(result.value.schemaVersion || 0) < 3) void saveState();
@@ -3569,7 +3579,7 @@ async function loadStockFundFlow(s, force=false){
     source.innerHTML = '<b>资金数据：</b>正在汇总主力流入/流出...';
     try{
       const result = await window.stockApi.fetchStockFundFlow({code:s.code, force});
-      detailFundFlowCache.set(s.code, result);
+      setBoundedCache(detailFundFlowCache, s.code, result, 120);
       const updated = mergeFundFlow(s.code, result) || {...s, ...result};
       renderFundFlow(updated);
       if(detailHistoryCache.has(s.code)) renderHistoryAnalysis(updated, detailHistoryCache.get(s.code));
@@ -3680,7 +3690,8 @@ async function fetchStockAnalysis(s, force=false, priority=0){
     force, favoriteOutcomes:favoriteOutcomeRows()
   }),priority)
     .then(result => {
-      detailHistoryCache.set(s.code, result);
+      if(typeof setBoundedCache === 'function') setBoundedCache(detailHistoryCache, s.code, result, 80);
+      else detailHistoryCache.set(s.code, result);
       applyAnalysisClassification(s.code);
       return result;
     })
@@ -4194,7 +4205,7 @@ async function loadStockChart(s, period = 'day', force=false){
     try{
       let result = null;
       result = await window.stockApi.fetchStockChart({code:s.code, period, force});
-      detailChartCache.set(cacheKey, {...result, fetchedAt:result.fetchedAt || new Date().toISOString()});
+      setBoundedCache(detailChartCache, cacheKey, {...result, fetchedAt:result.fetchedAt || new Date().toISOString()}, 40);
       const liveCanvas = document.querySelector(`[data-chart-for="${s.code}"]`);
       const liveMeta = document.querySelector(`[data-chart-meta="${s.code}"]`);
       if(activeChartPeriod.get(s.code) !== period || !liveCanvas) return result;
@@ -4231,7 +4242,7 @@ async function loadCompanyProfile(s, force=false){
     box.innerHTML = '<p><b>公司产业：</b>正在加载公司资料...</p>';
     try{
       const result = await window.stockApi.fetchCompanyProfile({code:s.code, name:s.name, sector:s.sector, force});
-      detailProfileCache.set(s.code, result);
+      setBoundedCache(detailProfileCache, s.code, result, 120);
       renderCompanyProfile(s.code, result, s);
       (result?.errors || []).forEach(msg => addLog('error', msg));
       return result;
@@ -4286,7 +4297,7 @@ async function loadStockNews(s, force=false){
     box.innerHTML = '<div class="note inline-note">正在加载最新资讯...</div>';
     try{
       const result = await window.stockApi.fetchStockNews({code:s.code, name:s.name, force});
-      detailNewsCache.set(s.code, result);
+      setBoundedCache(detailNewsCache, s.code, result, 120);
       renderStockNews(s.code, result);
       (result?.errors || []).forEach(msg => addLog('error', msg));
       return result;
