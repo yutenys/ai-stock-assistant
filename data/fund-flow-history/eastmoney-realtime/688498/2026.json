@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "provider": "eastmoney-realtime",
+  "code": "688498",
+  "year": "2026",
+  "records": [
+    {
+      "code": "688498",
+      "tradeDate": "2026-12-31",
+      "provider": "eastmoney-realtime",
+      "definitionId": "eastmoney-main-order-realtime-v1",
+      "schemaVersion": 1,
+      "mainNetAmount": 53488768,
+      "largeNetAmount": null,
+      "extraLargeNetAmount": null,
+      "mainNetPct": 2.98,
+      "turnoverAmount": null,
+      "amountUnit": "CNY",
+      "ratioUnit": "percent",
+      "phase": "intraday",
+      "sourceObservedAt": "2026-12-31T02:51:10.449Z",
+      "fetchedAt": "2026-12-31T02:51:10.449Z",
+      "firstObservedAt": "2026-12-31T02:51:10.449Z",
+      "origin": "closing-snapshot",
+      "evidenceLocator": "eastmoney-realtime:688498:2026-12-31:intraday",
+      "revision": 1,
+      "qualityFlags": [],
+      "evidenceHash": "316df67720891d0436d8f93b3a8b0c9e96b0576afd20a3d6eeb61e5af6b84d5c"
+    }
+  ],
+  "updatedAt": "2026-12-31T02:51:10.453Z"
+}

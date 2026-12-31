@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "code": "920309",
+  "source": "新浪不复权日线",
+  "adjustment": "none",
+  "tradeDate": "2026-11-23",
+  "firstDate": "2026-11-17",
+  "lastDate": "2026-11-23",
+  "bars": [
+    {
+      "date": "2026-11-17",
+      "open": 48,
+      "close": 56.78,
+      "high": 70.02,
+      "low": 47,
+      "volume": 97450.85,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-11-18",
+      "open": 46,
+      "close": 39.75,
+      "high": 47,
+      "low": 39.75,
+      "volume": 63859.63,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-11-19",
+      "open": 37.55,
+      "close": 35.96,
+      "high": 38.7,
+      "low": 35.88,
+      "volume": 46327.8,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-11-20",
+      "open": 35.5,
+      "close": 33.58,
+      "high": 35.96,
+      "low": 33.5,
+      "volume": 31382.69,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-11-23",
+      "open": 34.1,
+      "close": 33.77,
+      "high": 35.28,
+      "low": 33.67,
+      "volume": 11558,
+      "amount": 39662000,
+      "isFinal": false,
+      "observedAt": "2026-11-23T02:15:32.000Z",
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    }
+  ],
+  "finalClose": [],
+  "fullFetchedAt": "2026-11-23T02:27:06.198Z",
+  "updatedAt": "2026-11-23T02:27:06.198Z"
+}

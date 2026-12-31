@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "provider": "eastmoney-realtime",
+  "code": "601225",
+  "year": "2026",
+  "records": [
+    {
+      "code": "601225",
+      "tradeDate": "2026-12-24",
+      "provider": "eastmoney-realtime",
+      "definitionId": "eastmoney-main-order-realtime-v1",
+      "schemaVersion": 1,
+      "mainNetAmount": -134655109,
+      "largeNetAmount": null,
+      "extraLargeNetAmount": null,
+      "mainNetPct": -13.74,
+      "turnoverAmount": null,
+      "amountUnit": "CNY",
+      "ratioUnit": "percent",
+      "phase": "close-observed",
+      "sourceObservedAt": "2026-12-24T08:28:55.809Z",
+      "fetchedAt": "2026-12-24T08:28:55.809Z",
+      "firstObservedAt": "2026-12-24T08:28:55.809Z",
+      "origin": "closing-snapshot",
+      "evidenceLocator": "eastmoney-realtime:601225:2026-12-24:closed",
+      "revision": 1,
+      "qualityFlags": [],
+      "evidenceHash": "b3aafffdec15c4d755269251ebc56ff42625a267447f611ee01e6288f66f5a88"
+    }
+  ],
+  "updatedAt": "2026-12-24T08:28:55.810Z"
+}

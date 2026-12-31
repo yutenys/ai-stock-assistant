@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "parameterVersion": "plan10-08v2",
+  "freezeDate": "2026-10-09",
+  "frozenAt": "2026-10-09T02:02:44.562Z",
+  "modelVersion": "2026-09-30-strategy-platform-v26",
+  "initialCapital": 100000,
+  "shadowOnly": true,
+  "promotionAllowed": false,
+  "rules": {
+    "commissionRate": 0.00025,
+    "minimumCommission": 5,
+    "stampDutyRate": 0.0005,
+    "transferFeeRate": 0.00001,
+    "lotSize": 100,
+    "tPlusOne": true,
+    "effectiveFrom": "2023-08-28",
+    "source": "研究回放默认费用假设，使用前需按实际券商与交易所规则复核",
+    "slippageBps": 5,
+    "maxSingleWeight": 0.2,
+    "maxGrossWeight": 0.8,
+    "maxThemeWeight": 0.4
+  },
+  "parameters": {
+    "periods": {
+      "short": 5,
+      "swing": 20,
+      "long": 60
+    },
+    "minimumSectorCoverage": 0.6,
+    "minimumSectorMembers": 10,
+    "minimumRewardRisk": 2,
+    "targetFractions": [
+      0.3,
+      0.3,
+      0.4
+    ],
+    "protectionAtr": 0.5
+  },
+  "validation": {
+    "minimumNewTradingDays": 20,
+    "minimumMatureEpisodes": 30,
+    "tailTolerancePct": 2,
+    "drawdownTolerancePct": 2,
+    "coverageFloorVsBaseline": 0.25,
+    "netExcessMustExceed": 0
+  },
+  "experiments": [
+    {
+      "id": "baseline",
+      "baselineId": "baseline",
+      "change": "frozen structural stop and full first target"
+    },
+    {
+      "id": "H1",
+      "baselineId": "baseline",
+      "change": "market deceleration filter"
+    },
+    {
+      "id": "H2",
+      "baselineId": "baseline",
+      "change": "same-date sector diffusion filter"
+    },
+    {
+      "id": "H3",
+      "baselineId": "baseline",
+      "change": "frozen target and net RR >= 2"
+    },
+    {
+      "id": "H4",
+      "baselineId": "baseline",
+      "change": "declared time exit, 30/30/40 and cost protection"
+    }
+  ]
+}

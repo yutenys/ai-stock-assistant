@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "createdAt": "2026-10-19T03:24:56.202Z",
+  "updatedAt": "2026-10-19T03:24:56.202Z",
+  "status": "blocked-data",
+  "calendarVersion": "unverified",
+  "ranges": [
+    {
+      "rangeId": "603980-listing-to-2026-10-13",
+      "code": "603980",
+      "startDate": "2017-06-15",
+      "endDate": "2026-10-13",
+      "status": "blocked-data"
+    },
+    {
+      "rangeId": "002708-listing-to-2026-10-13",
+      "code": "002708",
+      "startDate": "2014-01-21",
+      "endDate": "2026-10-13",
+      "status": "blocked-data"
+    }
+  ],
+  "note": "公开免注册来源尚未验证覆盖上市以来全部逐日资金；保留缺口，不以近期记录替代。"
+}

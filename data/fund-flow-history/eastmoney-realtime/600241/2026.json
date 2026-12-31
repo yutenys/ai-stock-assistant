@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "provider": "eastmoney-realtime",
+  "code": "600241",
+  "year": "2026",
+  "records": [
+    {
+      "code": "600241",
+      "tradeDate": "2026-10-19",
+      "provider": "eastmoney-realtime",
+      "definitionId": "eastmoney-main-order-realtime-v1",
+      "schemaVersion": 1,
+      "mainNetAmount": -78700235,
+      "largeNetAmount": null,
+      "extraLargeNetAmount": null,
+      "mainNetPct": -7.27,
+      "turnoverAmount": null,
+      "amountUnit": "CNY",
+      "ratioUnit": "percent",
+      "phase": "intraday",
+      "sourceObservedAt": "2026-10-19T06:46:39.706Z",
+      "fetchedAt": "2026-10-19T06:46:39.706Z",
+      "firstObservedAt": "2026-10-19T06:46:39.706Z",
+      "origin": "closing-snapshot",
+      "evidenceLocator": "eastmoney-realtime:600241:2026-10-19:intraday",
+      "revision": 1,
+      "qualityFlags": [],
+      "evidenceHash": "e7691b61497890b1b7f34137f122e05ab0b6e8ddd0d1ff6b084d745d4fb55257"
+    }
+  ],
+  "updatedAt": "2026-10-19T06:46:39.707Z"
+}

@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "providers": [
+    {
+      "provider": "yyqyx-public-page",
+      "failures": 0,
+      "cooldowns": 0,
+      "cooldownUntil": 0,
+      "nextRetryAt": null
+    },
+    {
+      "provider": "eastmoney-push2his",
+      "failures": 4,
+      "cooldowns": 2,
+      "cooldownUntil": 1798705131032,
+      "nextRetryAt": "2026-12-31T08:18:51.032Z"
+    },
+    {
+      "provider": "sina-moneyflow",
+      "failures": 4,
+      "cooldowns": 2,
+      "cooldownUntil": 1798705131141,
+      "nextRetryAt": "2026-12-31T08:18:51.141Z"
+    },
+    {
+      "provider": "eastmoney-webguest",
+      "failures": 0,
+      "cooldowns": 0,
+      "cooldownUntil": 0,
+      "nextRetryAt": null
+    }
+  ],
+  "updatedAt": "2026-12-31T08:14:01.492Z"
+}

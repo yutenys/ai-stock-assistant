@@ -1,0 +1,3217 @@
+{
+  "schemaVersion": 1,
+  "code": "000588",
+  "source": "新浪不复权日线",
+  "adjustment": "none",
+  "tradeDate": "2026-11-23",
+  "firstDate": "1999-12-16",
+  "lastDate": "2026-11-23",
+  "bars": [
+    {
+      "date": "1999-12-16",
+      "open": 6.23,
+      "close": 6.4,
+      "high": 6.47,
+      "low": 6.15,
+      "volume": 8135,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "1999-12-17",
+      "open": 6.38,
+      "close": 6.57,
+      "high": 6.72,
+      "low": 6.38,
+      "volume": 35856,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "1999-12-21",
+      "open": 6.68,
+      "close": 6.61,
+      "high": 6.75,
+      "low": 6.48,
+      "volume": 16069,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "1999-12-22",
+      "open": 6.6,
+      "close": 6.5,
+      "high": 6.72,
+      "low": 6.44,
+      "volume": 11879,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "1999-12-23",
+      "open": 6.46,
+      "close": 6.18,
+      "high": 6.48,
+      "low": 6.18,
+      "volume": 14077,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "1999-12-24",
+      "open": 6.17,
+      "close": 6.05,
+      "high": 6.23,
+      "low": 5.98,
+      "volume": 8216,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "1999-12-27",
+      "open": 6.04,
+      "close": 5.8,
+      "high": 6.12,
+      "low": 5.75,
+      "volume": 6773,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "1999-12-28",
+      "open": 5.8,
+      "close": 5.98,
+      "high": 6.02,
+      "low": 5.68,
+      "volume": 6795,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "1999-12-29",
+      "open": 5.92,
+      "close": 5.84,
+      "high": 6.01,
+      "low": 5.81,
+      "volume": 4276,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "1999-12-30",
+      "open": 5.89,
+      "close": 5.9,
+      "high": 5.99,
+      "low": 5.75,
+      "volume": 4598,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-01-04",
+      "open": 5.9,
+      "close": 5.95,
+      "high": 6.01,
+      "low": 5.81,
+      "volume": 6770,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-01-05",
+      "open": 5.97,
+      "close": 6.1,
+      "high": 6.13,
+      "low": 5.88,
+      "volume": 10031,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-01-06",
+      "open": 6.08,
+      "close": 6.03,
+      "high": 6.09,
+      "low": 5.9,
+      "volume": 9991,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-01-07",
+      "open": 6.01,
+      "close": 6.12,
+      "high": 6.2,
+      "low": 5.95,
+      "volume": 17451,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-01-10",
+      "open": 6.12,
+      "close": 6.15,
+      "high": 6.21,
+      "low": 6,
+      "volume": 15704,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-01-11",
+      "open": 6.18,
+      "close": 5.88,
+      "high": 6.18,
+      "low": 5.84,
+      "volume": 12112,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-01-12",
+      "open": 5.9,
+      "close": 5.75,
+      "high": 5.93,
+      "low": 5.7,
+      "volume": 10870,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-01-13",
+      "open": 5.75,
+      "close": 5.85,
+      "high": 5.95,
+      "low": 5.71,
+      "volume": 6858,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-01-14",
+      "open": 5.85,
+      "close": 5.76,
+      "high": 5.88,
+      "low": 5.7,
+      "volume": 6336,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-01-17",
+      "open": 5.79,
+      "close": 5.49,
+      "high": 5.79,
+      "low": 5.47,
+      "volume": 14648,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-01-18",
+      "open": 5.49,
+      "close": 5.48,
+      "high": 5.57,
+      "low": 5.25,
+      "volume": 9023,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-01-19",
+      "open": 5.42,
+      "close": 5.39,
+      "high": 5.55,
+      "low": 5.33,
+      "volume": 6460,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-01-20",
+      "open": 5.46,
+      "close": 5.4,
+      "high": 5.48,
+      "low": 5.3,
+      "volume": 7050,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-01-21",
+      "open": 5.35,
+      "close": 5.3,
+      "high": 5.52,
+      "low": 5.22,
+      "volume": 11380,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-01-24",
+      "open": 5.28,
+      "close": 5.08,
+      "high": 5.28,
+      "low": 5.04,
+      "volume": 18355,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-01-25",
+      "open": 5.03,
+      "close": 5.21,
+      "high": 5.27,
+      "low": 4.85,
+      "volume": 15259,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-01-26",
+      "open": 5.17,
+      "close": 5.23,
+      "high": 5.28,
+      "low": 5.11,
+      "volume": 6827,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-01-27",
+      "open": 5.25,
+      "close": 5.04,
+      "high": 5.25,
+      "low": 5,
+      "volume": 10967,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-01-28",
+      "open": 5,
+      "close": 5.15,
+      "high": 5.25,
+      "low": 5,
+      "volume": 11029,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-02-14",
+      "open": 5.09,
+      "close": 5.41,
+      "high": 5.41,
+      "low": 5.09,
+      "volume": 18214,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-02-15",
+      "open": 5.44,
+      "close": 5.25,
+      "high": 5.44,
+      "low": 5.19,
+      "volume": 21712,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-02-16",
+      "open": 5.25,
+      "close": 5.19,
+      "high": 5.39,
+      "low": 5.03,
+      "volume": 20274,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-02-17",
+      "open": 5.19,
+      "close": 5.12,
+      "high": 5.2,
+      "low": 5.05,
+      "volume": 17966,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-02-18",
+      "open": 5.11,
+      "close": 5.17,
+      "high": 5.19,
+      "low": 5.05,
+      "volume": 12673,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-02-21",
+      "open": 5.15,
+      "close": 5.14,
+      "high": 5.2,
+      "low": 5.03,
+      "volume": 17501,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-02-22",
+      "open": 5.15,
+      "close": 5.4,
+      "high": 5.4,
+      "low": 5.13,
+      "volume": 25336,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-02-23",
+      "open": 5.42,
+      "close": 5.26,
+      "high": 5.49,
+      "low": 5.13,
+      "volume": 25085,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-02-24",
+      "open": 5.28,
+      "close": 5.3,
+      "high": 5.35,
+      "low": 5.17,
+      "volume": 10769,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-02-25",
+      "open": 5.26,
+      "close": 5.33,
+      "high": 5.45,
+      "low": 5.24,
+      "volume": 14097,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-02-28",
+      "open": 5.25,
+      "close": 5.6,
+      "high": 5.6,
+      "low": 5.21,
+      "volume": 38467,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-02-29",
+      "open": 5.62,
+      "close": 5.88,
+      "high": 5.88,
+      "low": 5.5,
+      "volume": 44107,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-03-01",
+      "open": 6.13,
+      "close": 6.17,
+      "high": 6.17,
+      "low": 5.78,
+      "volume": 47579,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-03-02",
+      "open": 6.45,
+      "close": 5.86,
+      "high": 6.45,
+      "low": 5.86,
+      "volume": 38572,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-03-03",
+      "open": 5.75,
+      "close": 5.88,
+      "high": 6.15,
+      "low": 5.72,
+      "volume": 35005,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-03-06",
+      "open": 5.91,
+      "close": 6.17,
+      "high": 6.17,
+      "low": 5.91,
+      "volume": 44366,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-03-07",
+      "open": 6.13,
+      "close": 5.99,
+      "high": 6.26,
+      "low": 5.95,
+      "volume": 22238,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-03-08",
+      "open": 6.01,
+      "close": 6.08,
+      "high": 6.2,
+      "low": 5.96,
+      "volume": 12462,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-03-09",
+      "open": 6.38,
+      "close": 6.38,
+      "high": 6.38,
+      "low": 6.38,
+      "volume": 6179,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-03-10",
+      "open": 6.7,
+      "close": 6.7,
+      "high": 6.7,
+      "low": 6.7,
+      "volume": 14811,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-03-13",
+      "open": 7.04,
+      "close": 6.96,
+      "high": 7.04,
+      "low": 6.8,
+      "volume": 80518,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-03-14",
+      "open": 6.8,
+      "close": 6.61,
+      "high": 6.81,
+      "low": 6.61,
+      "volume": 30159,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-03-15",
+      "open": 6.58,
+      "close": 6.94,
+      "high": 6.94,
+      "low": 6.55,
+      "volume": 17965,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-03-16",
+      "open": 7.28,
+      "close": 6.7,
+      "high": 7.28,
+      "low": 6.68,
+      "volume": 35571,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-03-17",
+      "open": 6.5,
+      "close": 6.84,
+      "high": 6.97,
+      "low": 6.5,
+      "volume": 17163,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-03-20",
+      "open": 6.7,
+      "close": 6.79,
+      "high": 7,
+      "low": 6.7,
+      "volume": 16432,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-03-21",
+      "open": 6.79,
+      "close": 6.94,
+      "high": 7.1,
+      "low": 6.78,
+      "volume": 17121,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-03-22",
+      "open": 7.01,
+      "close": 6.99,
+      "high": 7.18,
+      "low": 6.9,
+      "volume": 14465,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-03-23",
+      "open": 7,
+      "close": 6.93,
+      "high": 7.11,
+      "low": 6.86,
+      "volume": 17100,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-03-24",
+      "open": 6.95,
+      "close": 6.76,
+      "high": 6.96,
+      "low": 6.75,
+      "volume": 18911,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-03-27",
+      "open": 6.67,
+      "close": 6.89,
+      "high": 6.95,
+      "low": 6.65,
+      "volume": 17784,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-03-28",
+      "open": 6.89,
+      "close": 7.23,
+      "high": 7.23,
+      "low": 6.81,
+      "volume": 15871,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-03-29",
+      "open": 7.57,
+      "close": 7.23,
+      "high": 7.58,
+      "low": 7.13,
+      "volume": 26092,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-03-30",
+      "open": 7.23,
+      "close": 7.59,
+      "high": 7.59,
+      "low": 7.23,
+      "volume": 25829,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-03-31",
+      "open": 7.58,
+      "close": 7.96,
+      "high": 7.97,
+      "low": 7.55,
+      "volume": 33702,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-04-03",
+      "open": 7.95,
+      "close": 7.82,
+      "high": 8.26,
+      "low": 7.8,
+      "volume": 27669,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-04-04",
+      "open": 7.69,
+      "close": 7.43,
+      "high": 7.75,
+      "low": 7.43,
+      "volume": 17200,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-04-05",
+      "open": 7.31,
+      "close": 7.5,
+      "high": 7.6,
+      "low": 7.23,
+      "volume": 13864,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-04-06",
+      "open": 7.5,
+      "close": 7.61,
+      "high": 7.65,
+      "low": 7.48,
+      "volume": 11752,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-04-07",
+      "open": 7.61,
+      "close": 7.41,
+      "high": 7.66,
+      "low": 7.31,
+      "volume": 14668,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-04-10",
+      "open": 7.4,
+      "close": 7.33,
+      "high": 7.46,
+      "low": 7.2,
+      "volume": 12989,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-04-11",
+      "open": 7.35,
+      "close": 7.7,
+      "high": 7.7,
+      "low": 7.33,
+      "volume": 19851,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-04-13",
+      "open": 7.35,
+      "close": 7.32,
+      "high": 7.69,
+      "low": 7.32,
+      "volume": 42496,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-04-14",
+      "open": 7.01,
+      "close": 7.09,
+      "high": 7.18,
+      "low": 6.95,
+      "volume": 39663,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-04-17",
+      "open": 7.05,
+      "close": 6.96,
+      "high": 7.05,
+      "low": 6.74,
+      "volume": 25904,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-04-18",
+      "open": 6.96,
+      "close": 7.14,
+      "high": 7.26,
+      "low": 6.81,
+      "volume": 13305,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-04-19",
+      "open": 7.1,
+      "close": 7.04,
+      "high": 7.21,
+      "low": 7.01,
+      "volume": 9633,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-04-20",
+      "open": 7,
+      "close": 7.09,
+      "high": 7.11,
+      "low": 6.94,
+      "volume": 12360,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-04-21",
+      "open": 7.11,
+      "close": 7.07,
+      "high": 7.25,
+      "low": 7.02,
+      "volume": 12748,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-04-24",
+      "open": 7.06,
+      "close": 6.87,
+      "high": 7.06,
+      "low": 6.79,
+      "volume": 8593,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-04-25",
+      "open": 6.81,
+      "close": 6.55,
+      "high": 6.82,
+      "low": 6.53,
+      "volume": 11770,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-04-26",
+      "open": 6.55,
+      "close": 6.6,
+      "high": 6.81,
+      "low": 6.53,
+      "volume": 7399,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-04-27",
+      "open": 6.61,
+      "close": 6.33,
+      "high": 6.62,
+      "low": 6.31,
+      "volume": 11624,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-04-28",
+      "open": 6.23,
+      "close": 6.33,
+      "high": 6.35,
+      "low": 6.19,
+      "volume": 9258,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-05-08",
+      "open": 6.3,
+      "close": 6.05,
+      "high": 6.33,
+      "low": 6.03,
+      "volume": 11226,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-05-09",
+      "open": 6.06,
+      "close": 6.15,
+      "high": 6.29,
+      "low": 6.06,
+      "volume": 6260,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-05-10",
+      "open": 6.15,
+      "close": 6.46,
+      "high": 6.46,
+      "low": 6.14,
+      "volume": 6862,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-05-11",
+      "open": 6.5,
+      "close": 6.38,
+      "high": 6.75,
+      "low": 6.27,
+      "volume": 12250,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-05-12",
+      "open": 6.35,
+      "close": 6.22,
+      "high": 6.35,
+      "low": 6.2,
+      "volume": 3815,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-05-15",
+      "open": 6.22,
+      "close": 6.46,
+      "high": 6.53,
+      "low": 6.03,
+      "volume": 5259,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-05-16",
+      "open": 6.5,
+      "close": 6.53,
+      "high": 6.65,
+      "low": 6.32,
+      "volume": 7711,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-05-17",
+      "open": 6.52,
+      "close": 6.44,
+      "high": 6.63,
+      "low": 6.43,
+      "volume": 3301,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-05-18",
+      "open": 6.3,
+      "close": 6.47,
+      "high": 6.49,
+      "low": 6.3,
+      "volume": 3160,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-05-19",
+      "open": 6.47,
+      "close": 6.53,
+      "high": 6.6,
+      "low": 6.4,
+      "volume": 4092,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-05-23",
+      "open": 6.61,
+      "close": 6.71,
+      "high": 6.81,
+      "low": 6.6,
+      "volume": 8398,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-05-24",
+      "open": 6.73,
+      "close": 6.66,
+      "high": 6.78,
+      "low": 6.63,
+      "volume": 8088,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-05-25",
+      "open": 6.6,
+      "close": 6.55,
+      "high": 6.66,
+      "low": 6.45,
+      "volume": 8984,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-05-26",
+      "open": 6.56,
+      "close": 6.57,
+      "high": 6.67,
+      "low": 6.4,
+      "volume": 9233,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-05-29",
+      "open": 6.53,
+      "close": 6.48,
+      "high": 6.66,
+      "low": 6.45,
+      "volume": 5131,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-05-30",
+      "open": 6.48,
+      "close": 6.58,
+      "high": 6.7,
+      "low": 6.41,
+      "volume": 8566,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-05-31",
+      "open": 6.56,
+      "close": 6.8,
+      "high": 6.91,
+      "low": 6.45,
+      "volume": 15794,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-06-01",
+      "open": 6.81,
+      "close": 6.76,
+      "high": 6.9,
+      "low": 6.7,
+      "volume": 6492,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-06-02",
+      "open": 6.76,
+      "close": 6.68,
+      "high": 6.79,
+      "low": 6.66,
+      "volume": 5251,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-06-05",
+      "open": 6.67,
+      "close": 6.84,
+      "high": 6.95,
+      "low": 6.65,
+      "volume": 11244,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-06-06",
+      "open": 6.88,
+      "close": 6.88,
+      "high": 7.01,
+      "low": 6.75,
+      "volume": 6404,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-06-07",
+      "open": 6.87,
+      "close": 6.84,
+      "high": 6.97,
+      "low": 6.79,
+      "volume": 10418,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-06-08",
+      "open": 6.84,
+      "close": 6.88,
+      "high": 6.91,
+      "low": 6.7,
+      "volume": 8100,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-06-09",
+      "open": 6.9,
+      "close": 7.08,
+      "high": 7.22,
+      "low": 6.85,
+      "volume": 24386,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-06-12",
+      "open": 7.05,
+      "close": 7.43,
+      "high": 7.43,
+      "low": 7.01,
+      "volume": 30387,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-06-13",
+      "open": 7.49,
+      "close": 7.38,
+      "high": 7.55,
+      "low": 7.28,
+      "volume": 18548,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-06-14",
+      "open": 7.42,
+      "close": 7.46,
+      "high": 7.49,
+      "low": 7.29,
+      "volume": 11870,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-06-15",
+      "open": 7.46,
+      "close": 7.24,
+      "high": 7.5,
+      "low": 7.23,
+      "volume": 12469,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-06-16",
+      "open": 7.23,
+      "close": 6.88,
+      "high": 7.24,
+      "low": 6.88,
+      "volume": 17073,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-06-19",
+      "open": 6.7,
+      "close": 6.54,
+      "high": 6.7,
+      "low": 6.54,
+      "volume": 12144,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-06-20",
+      "open": 6.22,
+      "close": 6.37,
+      "high": 6.41,
+      "low": 6.21,
+      "volume": 17698,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-06-21",
+      "open": 6.37,
+      "close": 6.55,
+      "high": 6.67,
+      "low": 6.25,
+      "volume": 7908,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-06-22",
+      "open": 6.54,
+      "close": 6.36,
+      "high": 6.54,
+      "low": 6.32,
+      "volume": 6836,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-06-23",
+      "open": 6.3,
+      "close": 6.33,
+      "high": 6.42,
+      "low": 6.25,
+      "volume": 8724,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-06-26",
+      "open": 6.28,
+      "close": 6.15,
+      "high": 6.3,
+      "low": 6.04,
+      "volume": 14049,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-06-27",
+      "open": 6.15,
+      "close": 6.2,
+      "high": 6.3,
+      "low": 6.1,
+      "volume": 6695,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-06-28",
+      "open": 6.2,
+      "close": 6.35,
+      "high": 6.42,
+      "low": 6.19,
+      "volume": 5669,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-06-29",
+      "open": 6.35,
+      "close": 6.21,
+      "high": 6.38,
+      "low": 6.2,
+      "volume": 4002,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-06-30",
+      "open": 6.19,
+      "close": 6.17,
+      "high": 6.29,
+      "low": 6.16,
+      "volume": 4333,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-07-03",
+      "open": 6.12,
+      "close": 6.11,
+      "high": 6.18,
+      "low": 6.05,
+      "volume": 4661,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-07-04",
+      "open": 6.1,
+      "close": 6.3,
+      "high": 6.32,
+      "low": 6.1,
+      "volume": 4372,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-07-05",
+      "open": 6.3,
+      "close": 6.15,
+      "high": 6.3,
+      "low": 6.12,
+      "volume": 2903,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-07-06",
+      "open": 6.1,
+      "close": 6.14,
+      "high": 6.18,
+      "low": 6.1,
+      "volume": 2239,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-07-07",
+      "open": 6.13,
+      "close": 6.09,
+      "high": 6.2,
+      "low": 6.05,
+      "volume": 7918,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-07-10",
+      "open": 6.13,
+      "close": 5.98,
+      "high": 6.15,
+      "low": 5.98,
+      "volume": 11052,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-07-11",
+      "open": 5.9,
+      "close": 5.8,
+      "high": 5.91,
+      "low": 5.68,
+      "volume": 16066,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-07-12",
+      "open": 5.78,
+      "close": 5.91,
+      "high": 5.95,
+      "low": 5.58,
+      "volume": 7725,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-07-13",
+      "open": 5.89,
+      "close": 5.93,
+      "high": 5.98,
+      "low": 5.85,
+      "volume": 5296,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-07-14",
+      "open": 5.92,
+      "close": 6.04,
+      "high": 6.06,
+      "low": 5.91,
+      "volume": 5214,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-07-17",
+      "open": 6,
+      "close": 6.17,
+      "high": 6.22,
+      "low": 5.97,
+      "volume": 10305,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-07-18",
+      "open": 6.17,
+      "close": 6.25,
+      "high": 6.28,
+      "low": 6.1,
+      "volume": 5915,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-07-19",
+      "open": 6.25,
+      "close": 6.28,
+      "high": 6.33,
+      "low": 6.13,
+      "volume": 5056,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-07-20",
+      "open": 6.26,
+      "close": 6.29,
+      "high": 6.32,
+      "low": 6.2,
+      "volume": 4838,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-07-21",
+      "open": 6.28,
+      "close": 6.4,
+      "high": 6.54,
+      "low": 6.25,
+      "volume": 10453,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-07-24",
+      "open": 6.4,
+      "close": 6.28,
+      "high": 6.54,
+      "low": 6.25,
+      "volume": 6968,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-07-25",
+      "open": 6.3,
+      "close": 6.47,
+      "high": 6.49,
+      "low": 6.28,
+      "volume": 10110,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-07-26",
+      "open": 6.52,
+      "close": 6.79,
+      "high": 6.79,
+      "low": 6.4,
+      "volume": 16183,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-07-27",
+      "open": 6.92,
+      "close": 6.97,
+      "high": 7.13,
+      "low": 6.8,
+      "volume": 32764,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-07-28",
+      "open": 6.93,
+      "close": 6.84,
+      "high": 6.93,
+      "low": 6.72,
+      "volume": 14805,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-07-31",
+      "open": 6.84,
+      "close": 7.18,
+      "high": 7.18,
+      "low": 6.81,
+      "volume": 25181,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-08-01",
+      "open": 7.1,
+      "close": 6.82,
+      "high": 7.18,
+      "low": 6.82,
+      "volume": 19017,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-08-02",
+      "open": 6.66,
+      "close": 6.94,
+      "high": 6.97,
+      "low": 6.51,
+      "volume": 16485,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-08-03",
+      "open": 6.9,
+      "close": 6.78,
+      "high": 7.15,
+      "low": 6.75,
+      "volume": 12282,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-08-04",
+      "open": 6.73,
+      "close": 6.7,
+      "high": 6.95,
+      "low": 6.58,
+      "volume": 10084,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-08-07",
+      "open": 6.7,
+      "close": 7,
+      "high": 7.02,
+      "low": 6.64,
+      "volume": 17576,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-08-08",
+      "open": 7,
+      "close": 7.25,
+      "high": 7.3,
+      "low": 7,
+      "volume": 28044,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-08-09",
+      "open": 7.3,
+      "close": 7.18,
+      "high": 7.32,
+      "low": 7.1,
+      "volume": 17515,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-08-10",
+      "open": 7.17,
+      "close": 7.01,
+      "high": 7.3,
+      "low": 6.87,
+      "volume": 15433,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-08-11",
+      "open": 7.01,
+      "close": 6.93,
+      "high": 7.01,
+      "low": 6.83,
+      "volume": 9637,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-08-14",
+      "open": 7.11,
+      "close": 7.16,
+      "high": 7.24,
+      "low": 6.95,
+      "volume": 13644,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-08-15",
+      "open": 7.2,
+      "close": 7.03,
+      "high": 7.25,
+      "low": 6.95,
+      "volume": 10848,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-08-16",
+      "open": 7.03,
+      "close": 7.09,
+      "high": 7.16,
+      "low": 7,
+      "volume": 9096,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-08-17",
+      "open": 6.74,
+      "close": 6.81,
+      "high": 7.04,
+      "low": 6.74,
+      "volume": 23629,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-08-18",
+      "open": 6.79,
+      "close": 7.15,
+      "high": 7.15,
+      "low": 6.76,
+      "volume": 29471,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-08-21",
+      "open": 7.28,
+      "close": 7.51,
+      "high": 7.51,
+      "low": 7.25,
+      "volume": 36836,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-08-22",
+      "open": 7.6,
+      "close": 7.28,
+      "high": 7.7,
+      "low": 7.25,
+      "volume": 34760,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-08-23",
+      "open": 7.2,
+      "close": 7.43,
+      "high": 7.65,
+      "low": 6.93,
+      "volume": 37898,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-08-24",
+      "open": 7.43,
+      "close": 7.8,
+      "high": 7.8,
+      "low": 7.43,
+      "volume": 63316,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-08-25",
+      "open": 7.92,
+      "close": 8.19,
+      "high": 8.19,
+      "low": 7.92,
+      "volume": 65455,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-08-28",
+      "open": 8.39,
+      "close": 8.6,
+      "high": 8.6,
+      "low": 8.37,
+      "volume": 17420,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-08-29",
+      "open": 8.99,
+      "close": 9.03,
+      "high": 9.03,
+      "low": 8.87,
+      "volume": 12710,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-08-30",
+      "open": 9.45,
+      "close": 8.89,
+      "high": 9.47,
+      "low": 8.65,
+      "volume": 88492,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-08-31",
+      "open": 8.8,
+      "close": 8.45,
+      "high": 9.05,
+      "low": 8.45,
+      "volume": 52031,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-09-01",
+      "open": 8.03,
+      "close": 8.03,
+      "high": 8.27,
+      "low": 8.03,
+      "volume": 30640,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-09-04",
+      "open": 7.74,
+      "close": 8.01,
+      "high": 8.17,
+      "low": 7.63,
+      "volume": 50361,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-09-05",
+      "open": 7.95,
+      "close": 7.76,
+      "high": 8.2,
+      "low": 7.7,
+      "volume": 33125,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-09-06",
+      "open": 7.6,
+      "close": 7.87,
+      "high": 8.08,
+      "low": 7.59,
+      "volume": 22151.15,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-09-07",
+      "open": 7.82,
+      "close": 8.05,
+      "high": 8.19,
+      "low": 7.82,
+      "volume": 13039,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-09-08",
+      "open": 8.08,
+      "close": 8.2,
+      "high": 8.35,
+      "low": 8.06,
+      "volume": 20208,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-09-11",
+      "open": 8.3,
+      "close": 8.17,
+      "high": 8.34,
+      "low": 8.1,
+      "volume": 10587,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-09-12",
+      "open": 8.17,
+      "close": 8.21,
+      "high": 8.44,
+      "low": 8.13,
+      "volume": 14121,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-09-13",
+      "open": 8.09,
+      "close": 8.04,
+      "high": 8.15,
+      "low": 7.8,
+      "volume": 28096,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-09-14",
+      "open": 8.04,
+      "close": 7.97,
+      "high": 8.17,
+      "low": 7.9,
+      "volume": 12031,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-09-15",
+      "open": 8.07,
+      "close": 8.37,
+      "high": 8.37,
+      "low": 8.06,
+      "volume": 10538,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-09-18",
+      "open": 8.78,
+      "close": 8.79,
+      "high": 8.79,
+      "low": 8.7,
+      "volume": 8664,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-09-19",
+      "open": 9.09,
+      "close": 8.35,
+      "high": 9.15,
+      "low": 8.35,
+      "volume": 83750,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-09-20",
+      "open": 8.21,
+      "close": 8.64,
+      "high": 8.7,
+      "low": 8.01,
+      "volume": 28056,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-09-21",
+      "open": 8.6,
+      "close": 8.7,
+      "high": 8.99,
+      "low": 8.5,
+      "volume": 41694,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-09-22",
+      "open": 8.66,
+      "close": 8.45,
+      "high": 8.84,
+      "low": 8.42,
+      "volume": 15592,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-09-25",
+      "open": 8.35,
+      "close": 8.13,
+      "high": 8.49,
+      "low": 8.11,
+      "volume": 13782,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-09-26",
+      "open": 8.08,
+      "close": 8.47,
+      "high": 8.54,
+      "low": 8.08,
+      "volume": 22149,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-09-27",
+      "open": 8.37,
+      "close": 8.68,
+      "high": 8.74,
+      "low": 8.37,
+      "volume": 16008,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-09-28",
+      "open": 8.68,
+      "close": 8.68,
+      "high": 8.81,
+      "low": 8.51,
+      "volume": 17712,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-09-29",
+      "open": 8.68,
+      "close": 8.89,
+      "high": 8.98,
+      "low": 8.55,
+      "volume": 22476,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-10-09",
+      "open": 8.9,
+      "close": 9.33,
+      "high": 9.33,
+      "low": 8.9,
+      "volume": 35576,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-10-10",
+      "open": 9.35,
+      "close": 9.28,
+      "high": 9.69,
+      "low": 9.15,
+      "volume": 43216,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-10-11",
+      "open": 9.33,
+      "close": 9.74,
+      "high": 9.74,
+      "low": 9.2,
+      "volume": 45415,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-10-12",
+      "open": 9.88,
+      "close": 9.68,
+      "high": 10.23,
+      "low": 9.65,
+      "volume": 74188,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-10-13",
+      "open": 9.66,
+      "close": 9.48,
+      "high": 9.8,
+      "low": 9.2,
+      "volume": 45250,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-10-16",
+      "open": 9.48,
+      "close": 9.78,
+      "high": 9.8,
+      "low": 9.23,
+      "volume": 28952,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-10-17",
+      "open": 9.95,
+      "close": 9.5,
+      "high": 9.95,
+      "low": 9.41,
+      "volume": 16587,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-10-18",
+      "open": 9.5,
+      "close": 9.06,
+      "high": 9.57,
+      "low": 9.04,
+      "volume": 31532,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-10-19",
+      "open": 9,
+      "close": 9.13,
+      "high": 9.25,
+      "low": 8.8,
+      "volume": 19262,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-10-20",
+      "open": 9.13,
+      "close": 8.71,
+      "high": 9.18,
+      "low": 8.67,
+      "volume": 26230,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-10-23",
+      "open": 8.71,
+      "close": 9.15,
+      "high": 9.15,
+      "low": 8.51,
+      "volume": 22399,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-10-24",
+      "open": 9.24,
+      "close": 9.14,
+      "high": 9.48,
+      "low": 9.06,
+      "volume": 15868,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-10-25",
+      "open": 9.2,
+      "close": 9.29,
+      "high": 9.34,
+      "low": 8.8,
+      "volume": 13885,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-10-26",
+      "open": 9.28,
+      "close": 9.22,
+      "high": 9.4,
+      "low": 9.2,
+      "volume": 9288,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-10-27",
+      "open": 9.22,
+      "close": 9.3,
+      "high": 9.36,
+      "low": 9.2,
+      "volume": 8097,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-10-30",
+      "open": 9.3,
+      "close": 9.1,
+      "high": 9.35,
+      "low": 9.06,
+      "volume": 8214,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-10-31",
+      "open": 9.1,
+      "close": 9,
+      "high": 9.13,
+      "low": 8.83,
+      "volume": 14237,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-11-01",
+      "open": 9.03,
+      "close": 8.72,
+      "high": 9.08,
+      "low": 8.66,
+      "volume": 12528,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-11-02",
+      "open": 8.72,
+      "close": 8.64,
+      "high": 8.85,
+      "low": 8.44,
+      "volume": 20995,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-11-03",
+      "open": 8.64,
+      "close": 8.81,
+      "high": 8.9,
+      "low": 8.51,
+      "volume": 9168,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-11-06",
+      "open": 8.88,
+      "close": 8.53,
+      "high": 8.88,
+      "low": 8.5,
+      "volume": 10542,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-11-07",
+      "open": 8.55,
+      "close": 8.24,
+      "high": 8.6,
+      "low": 8.16,
+      "volume": 17559,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-11-08",
+      "open": 8.24,
+      "close": 8.42,
+      "high": 8.52,
+      "low": 8.23,
+      "volume": 10689,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-11-09",
+      "open": 8.4,
+      "close": 8.47,
+      "high": 8.5,
+      "low": 8.3,
+      "volume": 8094,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-11-10",
+      "open": 8.5,
+      "close": 8.35,
+      "high": 8.52,
+      "low": 8.28,
+      "volume": 10824,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-11-13",
+      "open": 8,
+      "close": 8.21,
+      "high": 8.35,
+      "low": 8,
+      "volume": 20796,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-11-14",
+      "open": 8.21,
+      "close": 8.21,
+      "high": 8.35,
+      "low": 8.16,
+      "volume": 9562,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-11-15",
+      "open": 8.2,
+      "close": 8.22,
+      "high": 8.38,
+      "low": 8,
+      "volume": 47735,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-11-16",
+      "open": 8.3,
+      "close": 8.63,
+      "high": 8.63,
+      "low": 8.25,
+      "volume": 33187,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-11-17",
+      "open": 8.8,
+      "close": 8.49,
+      "high": 8.8,
+      "low": 8.4,
+      "volume": 25027,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-11-20",
+      "open": 8.5,
+      "close": 8.51,
+      "high": 8.59,
+      "low": 8.41,
+      "volume": 13654.03,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-11-21",
+      "open": 8.52,
+      "close": 8.65,
+      "high": 8.78,
+      "low": 8.52,
+      "volume": 12959,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-11-22",
+      "open": 8.65,
+      "close": 8.63,
+      "high": 8.8,
+      "low": 8.53,
+      "volume": 15870.79,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-11-23",
+      "open": 8.7,
+      "close": 8.61,
+      "high": 8.71,
+      "low": 8.53,
+      "volume": 13938.85,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-11-24",
+      "open": 8.65,
+      "close": 8.23,
+      "high": 8.7,
+      "low": 8.2,
+      "volume": 15233.8,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-11-27",
+      "open": 8.23,
+      "close": 8.2,
+      "high": 8.33,
+      "low": 8.1,
+      "volume": 8476.5,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-11-28",
+      "open": 8.21,
+      "close": 8.28,
+      "high": 8.35,
+      "low": 8.2,
+      "volume": 6488.3,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-11-29",
+      "open": 8.3,
+      "close": 8.55,
+      "high": 8.55,
+      "low": 8.29,
+      "volume": 13435.47,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-11-30",
+      "open": 8.65,
+      "close": 8.42,
+      "high": 8.66,
+      "low": 8.4,
+      "volume": 7729.45,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-12-01",
+      "open": 8.49,
+      "close": 8.65,
+      "high": 8.7,
+      "low": 8.38,
+      "volume": 17900.16,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-12-04",
+      "open": 8.65,
+      "close": 8.78,
+      "high": 8.85,
+      "low": 8.65,
+      "volume": 17245.4,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-12-05",
+      "open": 8.8,
+      "close": 8.6,
+      "high": 8.81,
+      "low": 8.5,
+      "volume": 11791.86,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-12-06",
+      "open": 8.55,
+      "close": 8.28,
+      "high": 8.69,
+      "low": 8.27,
+      "volume": 13684,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-12-07",
+      "open": 8.28,
+      "close": 8.44,
+      "high": 8.47,
+      "low": 8.18,
+      "volume": 9522.5,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-12-08",
+      "open": 8.55,
+      "close": 8.35,
+      "high": 8.55,
+      "low": 8.28,
+      "volume": 4669.2,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-12-11",
+      "open": 8.35,
+      "close": 8.41,
+      "high": 8.47,
+      "low": 8.21,
+      "volume": 6337.19,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-12-12",
+      "open": 8.4,
+      "close": 8.59,
+      "high": 8.68,
+      "low": 8.28,
+      "volume": 13504.32,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-12-13",
+      "open": 8.65,
+      "close": 8.69,
+      "high": 8.78,
+      "low": 8.56,
+      "volume": 15128.91,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-12-14",
+      "open": 8.67,
+      "close": 8.9,
+      "high": 8.96,
+      "low": 8.6,
+      "volume": 23941.74,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-12-15",
+      "open": 8.9,
+      "close": 8.46,
+      "high": 8.99,
+      "low": 8.46,
+      "volume": 20944.8,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-12-18",
+      "open": 8.45,
+      "close": 8.21,
+      "high": 8.55,
+      "low": 8.1,
+      "volume": 19832.03,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-12-19",
+      "open": 8.2,
+      "close": 8.27,
+      "high": 8.35,
+      "low": 8.13,
+      "volume": 6193.07,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-12-20",
+      "open": 8.25,
+      "close": 8.2,
+      "high": 8.35,
+      "low": 8.1,
+      "volume": 11184.88,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-12-21",
+      "open": 8.2,
+      "close": 8.15,
+      "high": 8.2,
+      "low": 8.1,
+      "volume": 12186.57,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-12-22",
+      "open": 8.14,
+      "close": 7.8,
+      "high": 8.14,
+      "low": 7.78,
+      "volume": 21240.63,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-12-25",
+      "open": 7.75,
+      "close": 7.41,
+      "high": 7.75,
+      "low": 7.41,
+      "volume": 19462.15,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-12-26",
+      "open": 7.38,
+      "close": 7.62,
+      "high": 7.64,
+      "low": 7.1,
+      "volume": 19060.33,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-12-27",
+      "open": 7.62,
+      "close": 7.24,
+      "high": 7.62,
+      "low": 7.24,
+      "volume": 10397.52,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-12-28",
+      "open": 7.2,
+      "close": 6.94,
+      "high": 7.2,
+      "low": 6.91,
+      "volume": 16223.45,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2000-12-29",
+      "open": 6.92,
+      "close": 6.99,
+      "high": 7.09,
+      "low": 6.88,
+      "volume": 8400.11,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-01-02",
+      "open": 7.1,
+      "close": 7.19,
+      "high": 7.27,
+      "low": 7,
+      "volume": 9053.25,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-01-03",
+      "open": 7.01,
+      "close": 7.25,
+      "high": 7.45,
+      "low": 6.92,
+      "volume": 15912.13,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-01-04",
+      "open": 7.24,
+      "close": 7.15,
+      "high": 7.29,
+      "low": 7.15,
+      "volume": 14531.41,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-01-05",
+      "open": 7.13,
+      "close": 7.01,
+      "high": 7.13,
+      "low": 6.8,
+      "volume": 22167.31,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-01-08",
+      "open": 6.95,
+      "close": 6.69,
+      "high": 6.95,
+      "low": 6.66,
+      "volume": 18465.99,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-01-09",
+      "open": 6.62,
+      "close": 6.78,
+      "high": 6.85,
+      "low": 6.48,
+      "volume": 9653.17,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-01-10",
+      "open": 6.8,
+      "close": 6.88,
+      "high": 6.97,
+      "low": 6.71,
+      "volume": 8082,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-01-11",
+      "open": 6.95,
+      "close": 6.87,
+      "high": 6.95,
+      "low": 6.81,
+      "volume": 5600.74,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-01-12",
+      "open": 6.81,
+      "close": 7.21,
+      "high": 7.21,
+      "low": 6.81,
+      "volume": 16251.82,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-01-15",
+      "open": 7.22,
+      "close": 7.04,
+      "high": 7.33,
+      "low": 7.01,
+      "volume": 13912.5,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-01-16",
+      "open": 7,
+      "close": 6.85,
+      "high": 7.05,
+      "low": 6.69,
+      "volume": 8658.86,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-01-17",
+      "open": 6.85,
+      "close": 6.94,
+      "high": 7.1,
+      "low": 6.8,
+      "volume": 5928.21,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-01-18",
+      "open": 6.94,
+      "close": 7.02,
+      "high": 7.05,
+      "low": 6.94,
+      "volume": 6779.49,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-01-19",
+      "open": 7.02,
+      "close": 6.94,
+      "high": 7.1,
+      "low": 6.88,
+      "volume": 6506.14,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-02-05",
+      "open": 6.99,
+      "close": 6.82,
+      "high": 7.08,
+      "low": 6.78,
+      "volume": 5568,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-02-06",
+      "open": 6.75,
+      "close": 6.65,
+      "high": 6.8,
+      "low": 6.5,
+      "volume": 6821.57,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-02-07",
+      "open": 6.6,
+      "close": 6.35,
+      "high": 6.66,
+      "low": 6.35,
+      "volume": 8767,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-02-08",
+      "open": 6.35,
+      "close": 6.03,
+      "high": 6.35,
+      "low": 6.03,
+      "volume": 11005.4,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-02-09",
+      "open": 5.88,
+      "close": 6,
+      "high": 6.1,
+      "low": 5.73,
+      "volume": 8516.61,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-02-12",
+      "open": 6.02,
+      "close": 5.96,
+      "high": 6.03,
+      "low": 5.7,
+      "volume": 13298.03,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-02-13",
+      "open": 5.94,
+      "close": 6.14,
+      "high": 6.26,
+      "low": 5.83,
+      "volume": 11023.56,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-02-14",
+      "open": 6.14,
+      "close": 6.07,
+      "high": 6.14,
+      "low": 6.02,
+      "volume": 4766,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-02-15",
+      "open": 6.07,
+      "close": 5.94,
+      "high": 6.13,
+      "low": 5.9,
+      "volume": 4214.82,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-02-16",
+      "open": 5.9,
+      "close": 5.88,
+      "high": 5.94,
+      "low": 5.74,
+      "volume": 3608.65,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-02-19",
+      "open": 5.88,
+      "close": 6.01,
+      "high": 6.1,
+      "low": 5.78,
+      "volume": 6970.64,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-02-20",
+      "open": 6,
+      "close": 6.09,
+      "high": 6.16,
+      "low": 5.95,
+      "volume": 5843.59,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-02-21",
+      "open": 5.79,
+      "close": 5.79,
+      "high": 5.79,
+      "low": 5.79,
+      "volume": 4849,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-02-22",
+      "open": 5.5,
+      "close": 5.5,
+      "high": 5.5,
+      "low": 5.5,
+      "volume": 2339,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-02-23",
+      "open": 5.23,
+      "close": 5.3,
+      "high": 5.5,
+      "low": 5.23,
+      "volume": 37759.16,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-02-26",
+      "open": 5.04,
+      "close": 5.04,
+      "high": 5.18,
+      "low": 5.04,
+      "volume": 35306.58,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-02-27",
+      "open": 4.88,
+      "close": 5.11,
+      "high": 5.18,
+      "low": 4.88,
+      "volume": 22428.47,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-02-28",
+      "open": 5.09,
+      "close": 5.12,
+      "high": 5.15,
+      "low": 5,
+      "volume": 8913.1,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-03-01",
+      "open": 5.13,
+      "close": 5.18,
+      "high": 5.29,
+      "low": 5.11,
+      "volume": 15649.33,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-03-02",
+      "open": 5.2,
+      "close": 5.18,
+      "high": 5.22,
+      "low": 5.12,
+      "volume": 13708.22,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-03-05",
+      "open": 5.2,
+      "close": 5.44,
+      "high": 5.44,
+      "low": 5.2,
+      "volume": 18595.97,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-03-06",
+      "open": 5.62,
+      "close": 5.71,
+      "high": 5.71,
+      "low": 5.5,
+      "volume": 32725.91,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-03-07",
+      "open": 5.8,
+      "close": 5.6,
+      "high": 5.87,
+      "low": 5.56,
+      "volume": 28476.83,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-03-08",
+      "open": 5.6,
+      "close": 5.52,
+      "high": 5.6,
+      "low": 5.42,
+      "volume": 12620.36,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-03-09",
+      "open": 5.45,
+      "close": 5.55,
+      "high": 5.61,
+      "low": 5.4,
+      "volume": 10067.4,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-03-12",
+      "open": 5.56,
+      "close": 5.66,
+      "high": 5.7,
+      "low": 5.55,
+      "volume": 9152.53,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-03-13",
+      "open": 5.66,
+      "close": 5.67,
+      "high": 5.78,
+      "low": 5.61,
+      "volume": 10041.56,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-03-14",
+      "open": 5.65,
+      "close": 5.7,
+      "high": 5.75,
+      "low": 5.58,
+      "volume": 8417.81,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-03-15",
+      "open": 5.67,
+      "close": 5.77,
+      "high": 5.78,
+      "low": 5.65,
+      "volume": 13068.18,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-03-16",
+      "open": 5.77,
+      "close": 5.65,
+      "high": 5.79,
+      "low": 5.62,
+      "volume": 12667.15,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-03-19",
+      "open": 5.62,
+      "close": 5.66,
+      "high": 5.75,
+      "low": 5.57,
+      "volume": 8615.44,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-03-20",
+      "open": 5.66,
+      "close": 5.94,
+      "high": 5.94,
+      "low": 5.66,
+      "volume": 13526.22,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-03-21",
+      "open": 5.8,
+      "close": 5.92,
+      "high": 5.99,
+      "low": 5.74,
+      "volume": 18172.89,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-03-22",
+      "open": 5.9,
+      "close": 5.7,
+      "high": 5.93,
+      "low": 5.68,
+      "volume": 23069.62,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-03-23",
+      "open": 5.6,
+      "close": 5.73,
+      "high": 5.77,
+      "low": 5.56,
+      "volume": 13848.28,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-03-26",
+      "open": 5.7,
+      "close": 5.73,
+      "high": 5.78,
+      "low": 5.6,
+      "volume": 11929.56,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-03-27",
+      "open": 5.73,
+      "close": 5.59,
+      "high": 5.73,
+      "low": 5.5,
+      "volume": 15406.08,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-03-28",
+      "open": 5.59,
+      "close": 5.56,
+      "high": 5.66,
+      "low": 5.5,
+      "volume": 10773.08,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-03-29",
+      "open": 5.56,
+      "close": 5.61,
+      "high": 5.69,
+      "low": 5.54,
+      "volume": 8622.49,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-03-30",
+      "open": 5.61,
+      "close": 5.62,
+      "high": 5.64,
+      "low": 5.52,
+      "volume": 6799.7,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-04-02",
+      "open": 5.65,
+      "close": 5.65,
+      "high": 5.7,
+      "low": 5.6,
+      "volume": 8157.95,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-04-03",
+      "open": 5.65,
+      "close": 5.78,
+      "high": 5.8,
+      "low": 5.63,
+      "volume": 19438,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-04-04",
+      "open": 5.8,
+      "close": 5.61,
+      "high": 5.85,
+      "low": 5.6,
+      "volume": 8684,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-04-05",
+      "open": 5.6,
+      "close": 5.64,
+      "high": 5.68,
+      "low": 5.57,
+      "volume": 8756.8,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-04-06",
+      "open": 5.64,
+      "close": 5.57,
+      "high": 5.65,
+      "low": 5.55,
+      "volume": 10746.91,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-04-09",
+      "open": 5.55,
+      "close": 5.7,
+      "high": 5.79,
+      "low": 5.53,
+      "volume": 13540.58,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-04-10",
+      "open": 5.75,
+      "close": 5.72,
+      "high": 5.8,
+      "low": 5.7,
+      "volume": 9708.75,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-04-11",
+      "open": 5.7,
+      "close": 5.72,
+      "high": 5.75,
+      "low": 5.6,
+      "volume": 9865.68,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-04-13",
+      "open": 5.68,
+      "close": 5.47,
+      "high": 5.7,
+      "low": 5.43,
+      "volume": 18872.95,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-04-16",
+      "open": 5.46,
+      "close": 5.39,
+      "high": 5.48,
+      "low": 5.23,
+      "volume": 19897.28,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-04-17",
+      "open": 5.4,
+      "close": 5.52,
+      "high": 5.6,
+      "low": 5.34,
+      "volume": 9286.86,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-04-18",
+      "open": 5.52,
+      "close": 5.35,
+      "high": 5.52,
+      "low": 5.28,
+      "volume": 19078.85,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-04-19",
+      "open": 5.3,
+      "close": 5.28,
+      "high": 5.38,
+      "low": 5.2,
+      "volume": 15860.13,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-04-27",
+      "open": 5,
+      "close": 5,
+      "high": 5,
+      "low": 5,
+      "volume": 7760,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-05-11",
+      "open": 4.9,
+      "close": 4.9,
+      "high": 4.9,
+      "low": 4.9,
+      "volume": 17230,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-05-18",
+      "open": 4.8,
+      "close": 4.8,
+      "high": 4.8,
+      "low": 4.8,
+      "volume": 20786,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-05-25",
+      "open": 4.6,
+      "close": 4.6,
+      "high": 4.6,
+      "low": 4.6,
+      "volume": 15981,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2001-06-01",
+      "open": 4.37,
+      "close": 4.37,
+      "high": 4.37,
+      "low": 4.37,
+      "volume": 36013,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-11-23",
+      "open": 4.37,
+      "close": 4.37,
+      "high": 4.37,
+      "low": 4.37,
+      "volume": 0,
+      "amount": 0,
+      "isFinal": false,
+      "observedAt": "2026-11-23T01:00:00.000Z",
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    }
+  ],
+  "finalClose": [],
+  "fullFetchedAt": "2026-11-23T02:16:54.961Z",
+  "updatedAt": "2026-11-23T02:16:54.961Z"
+}
