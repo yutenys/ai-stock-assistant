@@ -193,3 +193,23 @@ test('buildShortT1Plan, evaluateShortT1Alpha, and evaluateShortRebound preserve 
     matched: false, state: 'invalid', reasonCode: 'history-insufficient', missingEvidence: ['至少60根有效日线']
   });
 });
+
+test('regression: ictPa keeps swingHigh10/swingHigh20/overheadBearFvg, ret1>=3% outflow penalty applies, NaN fails closed', () => {
+  const bars = makeBars({ len: 70, start: 10, step: 0, volumeLots: 40000, tail: [{ open: 10, close: 10.35, high: 10.4, low: 9.95 }] });
+  const f = extractShortT1Features(bars, 69, {
+    code: '000001',
+    fundFlow: { mainNetPct: -3, positiveDays3: 0, estimated: false }
+  });
+  assert.ok(f.ictPa);
+  assert.ok('swingHigh10' in f.ictPa);
+  assert.ok('swingHigh20' in f.ictPa);
+  assert.ok('overheadBearFvg' in f.ictPa);
+  assert.equal(f.realFlowAdj, -0.40);
+
+  const corruptBars = makeBars({ len: 70, start: 10, step: 0, volumeLots: 40000 });
+  corruptBars[65].high = NaN;
+  assert.equal(extractShortT1Features(corruptBars, 69, { code: '000001' }), null);
+
+  const reg = classifyShortT1Regime({ upRatio: 0.5 });
+  assert.equal(scoreShortT1Candidate({ ...f, atrPct10: NaN }, reg).eligible, false);
+});

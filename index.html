@@ -178,11 +178,12 @@
               <button id="closePushConfigModal" class="small">关闭</button>
             </div>
 
+            <div id="pushTaskStatusBar" class="push-task-status hidden"></div>
             <div class="push-global-grid">
               <label class="push-check"><input type="checkbox" id="pushEnabledToggle" /> 启用自动推送</label>
-              <label class="push-time">推送时间 <input type="time" id="pushScheduleTime" value="09:00" /></label>
-              <label class="push-check"><input type="checkbox" id="pushWeekdaysOnly" /> 仅交易日推送</label>
-              <label class="push-check"><input type="checkbox" id="pushAutoFavorites" /> 推股自动汇总至日期关注标签（YYYYMMDD推送）</label>
+              <label class="push-time"><span>推送时间</span><input type="time" id="pushScheduleTime" value="09:12" /></label>
+              <label class="push-check"><input type="checkbox" id="pushWeekdaysOnly" /> 仅交易日推送（排除周末及法定节假日）</label>
+              <label class="push-check"><input type="checkbox" id="pushAutoFavorites" /> 自动汇总至关注标签（YYYYMMDD推送）</label>
             </div>
 
             <div class="push-section-head">
@@ -300,6 +301,7 @@
   </div>
   <button id="backToTop" class="back-to-top" type="button" title="回到顶部" aria-label="回到顶部">↑</button>
   <script src="lib/trade-time.js"></script>
+  <script src="lib/intraday-t-engine.js"></script>
   <script src="lib/push-favorites-inbox.js"></script>
   <script src="renderer.js"></script>
 </body>

@@ -13,7 +13,7 @@ contextBridge.exposeInMainWorld('stockApi', {
   fetchStockFundFlow: (request) => ipcRenderer.invoke('fetch-stock-fund-flow', request),
   fetchMarketOverview: (force) => ipcRenderer.invoke('fetch-market-overview', force),
   readCycleSignals: () => ipcRenderer.invoke('read-cycle-signals'),
-  mergeMorningFavorites: state => ipcRenderer.invoke('merge-morning-favorites', state),
+  mergeMorningFavorites: () => ipcRenderer.invoke('merge-morning-favorites'),
   startFullMarketResearch: (request) => ipcRenderer.invoke('start-full-market-research', request),
   getFullMarketResearchStatus: () => ipcRenderer.invoke('get-full-market-research-status'),
   cancelFullMarketResearch: () => ipcRenderer.invoke('cancel-full-market-research'),

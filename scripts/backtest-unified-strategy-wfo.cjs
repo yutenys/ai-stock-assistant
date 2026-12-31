@@ -166,9 +166,55 @@ function simulateUnified(panel, selectFnOrByIdx, profile, {
   let maxDD = 0;
   let ambCount = 0;
 
+  let pending = null;
   for (let pIdx = startIdx; pIdx < panel.length; pIdx++) {
     const day = panel[pIdx];
     const d = day.date;
+
+    // Execute prior-close orders before today's exits; never borrow future sale proceeds.
+    if (pending) {
+      for (const pick of pending.picks) {
+        if (positions.length >= maxPositions) break;
+        const st = pick.st;
+        const iNext = st.dateIdx.get(d);
+        if (iNext === undefined || iNext <= pick.i) continue;
+        const bPrev = st.bars[pick.i];
+        const bNext = st.bars[iNext];
+        if (!(bNext[5] > 0)) continue;
+        const upperLim = bPrev[2] * (1 + st.lim - 0.005);
+        if (bNext[1] >= upperLim) continue;
+
+        const budget = Math.min(cash * 0.995, pending.targetPerSlot);
+        const fillBuy = Math.min(bPrev[2] * (1 + st.lim), bNext[1] * (1 + slip));
+        const lot = st.lot;
+        const qty = Math.floor(budget / (fillBuy * (1 + 0.0003)) / lot) * lot;
+        if (qty < lot) continue;
+        const gross = fillBuy * qty;
+        const total = gross + calcFees(gross, 'buy');
+        if (total > cash) continue;
+        cash -= total;
+        const stopPct = pick.stopPct ?? profile.stopLossPct;
+        positions.push({
+          st,
+          entryDate: d,
+          buyPrice: fillBuy,
+          activeStopPrice: fillBuy * (1 - stopPct),
+          qty,
+          costTotal: total,
+          initialCostTotal: total,
+          realizedPartialPnl: 0,
+          partialDone: false,
+          beArmed: false,
+          shallowArmed: false,
+          holdCount: 0,
+          maxHold: pick.holdDays ?? profile.holdDays,
+          stopPct,
+          tpPct: pick.tpPct ?? profile.limitTakeProfitPct,
+          partialTpPct: pick.partialTpPct ?? profile.partialTakeProfitPct ?? null
+        });
+      }
+      pending = null;
+    }
 
     // 1. Exits (T+1 sell lock, conservative stop-first)
     for (let k = positions.length - 1; k >= 0; k--) {
@@ -275,9 +321,8 @@ function simulateUnified(panel, selectFnOrByIdx, profile, {
     }
 
     // 2. Signals at day d close -> blind execute at day d+1 open
-    const nextDay = panel[pIdx + 1];
     const openSlots = maxPositions - positions.length;
-    if (nextDay && openSlots > 0 && day.regime.allowNewEntry) {
+    if (openSlots > 0 && day.regime.allowNewEntry) {
       const heldCodes = new Set(positions.map(p => p.st.code));
       const selectFn = typeof selectFnOrByIdx === 'function' ? selectFnOrByIdx : selectFnOrByIdx[pIdx];
       const picks = selectFn ? selectFn(day, openSlots, heldCodes, cooldownMap, pIdx) : [];
@@ -296,46 +341,7 @@ function simulateUnified(panel, selectFnOrByIdx, profile, {
       }, 0);
       const targetPerSlot = (equityNow * scale) / maxPositions;
 
-      for (const pick of picks) {
-        if (positions.length >= maxPositions) break;
-        const st = pick.st;
-        const iNext = st.dateIdx.get(nextDay.date);
-        if (iNext === undefined || iNext <= pick.i) continue;
-        const bPrev = st.bars[pick.i];
-        const bNext = st.bars[iNext];
-        if (!(bNext[5] > 0)) continue;
-        const upperLim = bPrev[2] * (1 + st.lim - 0.005);
-        if (bNext[1] >= upperLim) continue;
-
-        const budget = Math.min(cash * 0.995, targetPerSlot);
-        const fillBuy = Math.min(bPrev[2] * (1 + st.lim), bNext[1] * (1 + slip));
-        const lot = st.lot;
-        const qty = Math.floor(budget / (fillBuy * (1 + 0.0003)) / lot) * lot;
-        if (qty < lot) continue;
-        const gross = fillBuy * qty;
-        const total = gross + calcFees(gross, 'buy');
-        if (total > cash) continue;
-        cash -= total;
-        const stopPct = pick.stopPct ?? profile.stopLossPct;
-        positions.push({
-          st,
-          entryDate: nextDay.date,
-          buyPrice: fillBuy,
-          activeStopPrice: fillBuy * (1 - stopPct),
-          qty,
-          costTotal: total,
-          initialCostTotal: total,
-          realizedPartialPnl: 0,
-          partialDone: false,
-          beArmed: false,
-          shallowArmed: false,
-          holdCount: 0,
-          maxHold: pick.holdDays ?? profile.holdDays,
-          stopPct,
-          tpPct: pick.tpPct ?? profile.limitTakeProfitPct,
-          partialTpPct: pick.partialTpPct ?? profile.partialTakeProfitPct ?? null
-        });
-      }
+      pending = { picks, targetPerSlot, regimeKey: day.regime.key, lowRiskMode: day.lowRiskMode };
     }
 
     // 3. Mark-to-market
@@ -597,3 +603,5 @@ function main() {
 }
 
 if (require.main === module) main();
+
+module.exports = { simulateUnified };

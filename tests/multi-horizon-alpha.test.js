@@ -5,7 +5,15 @@ const assert = require('node:assert/strict');
 const {
   MULTI_HORIZON_VERSION,
   HORIZON_PROFILES,
+  computeVolCV20,
+  computeIdealRevAmt20,
+  computeUpperShadowInfo,
+  computeIdealAmp20,
+  computeOnMinusInt20,
+  computeSkew20,
+  summarizeMicrostructure,
   extractMultiHorizonFeatures,
+  resolveHorizonResistance,
   scoreHorizonCandidate,
   buildHorizonPlan,
   evaluateAllHorizons
@@ -118,4 +126,93 @@ test('evaluateAllHorizons handles both short history and full history cleanly', 
   assert.equal(fullRes.mid.eligible, true);
   assert.equal(fullRes.long.eligible, true);
   assert.ok(['short', 'mid', 'long'].includes(fullRes.bestHorizon));
+});
+
+test('resolveHorizonResistance ignores 1-day pdh noise for mid/long and long enforces minSpaceRR 0.5', () => {
+  const f = {
+    close: 10,
+    swingHigh60: 13.5,
+    ictPa: { pdh: 10.02, pwh: 10.8, swingHigh10: 10.4, swingHigh20: 11.5, overheadBearFvg: null }
+  };
+  assert.equal(resolveHorizonResistance(f, 'mid', 10, 10.8), 10.8);
+  assert.equal(resolveHorizonResistance(f, 'long', 10, 13.0), 11.5);
+  assert.equal(resolveHorizonResistance(f, 'short', 10, 10.5), 10.4);
+
+  const reg = classifyShortT1Regime({ upRatio: 0.5 });
+  const tightLongF = {
+    code: '000001', close: 10, amount: 8e7, logAmt: Math.log(8e7),
+    ret1: 0, ret5: 0, ret20: 0.02, ret60: 0.05, volRatio5: 0.9, atrPct10: 0.02,
+    ma20: 10, ma60: 9.8, vol20: 0.015, swingHigh60: 10.5,
+    isLimitUp: false, isLimitDown: false, newsRejected: false,
+    ictPa: { swingHigh20: 10.5, overheadBearFvg: null }
+  };
+  const blocked = scoreHorizonCandidate(tightLongF, 'long', reg);
+  assert.equal(blocked.eligible, false);
+  assert.equal(blocked.reason, 'tight-space-rr');
+});
+
+test('computeVolCV20 and computeIdealRevAmt20 preserve zero-lookahead invariance and reward stable chips / ideal reversal', () => {
+  const calmBars = makeBars({ len: 130, start: 10, step: 0.005, volumeLots: 35000 });
+  const spikyBars = calmBars.map((b, idx) => ({ ...b, volume: idx === 120 ? 350000 : 20000 }));
+  assert.equal(computeVolCV20(calmBars, 125), 0);
+  assert.ok(computeVolCV20(spikyBars, 125) > 1.0);
+  assert.equal(computeVolCV20(calmBars, 10), 0);
+
+  // Zero-lookahead check
+  const mutated = spikyBars.map(b => ({ ...b }));
+  for (let k = 126; k < mutated.length; k++) { mutated[k].close *= 3; mutated[k].volume *= 9; }
+  assert.equal(computeVolCV20(spikyBars, 125), computeVolCV20(mutated, 125));
+  assert.equal(computeIdealRevAmt20(spikyBars, 125), computeIdealRevAmt20(mutated, 125));
+
+  const reg = classifyShortT1Regime({ upRatio: 0.5 });
+  const fMidCalm = {
+    code: '000001', close: 10, amount: 8e7, logAmt: Math.log(8e7),
+    ret1: 0, ret5: -0.02, ret20: -0.04, ret60: 0.02, volRatio5: 0.9, atrPct10: 0.03,
+    isLimitUp: false, isLimitDown: false, newsRejected: false, volCV20: 0.2
+  };
+  const fMidSpike = { ...fMidCalm, volCV20: 2.2 };
+  assert.ok(scoreHorizonCandidate(fMidCalm, 'mid', reg).score > scoreHorizonCandidate(fMidSpike, 'mid', reg).score);
+
+  const fLongGood = {
+    code: '000001', close: 10, amount: 8e7, logAmt: Math.log(8e7),
+    ret1: 0, ret5: 0, ret20: 0.01, ret60: 0.02, volRatio5: 0.9, atrPct10: 0.02,
+    ma20: 10, ma60: 9.8, vol20: 0.015, swingHigh60: 13.5,
+    isLimitUp: false, isLimitDown: false, newsRejected: false, idealRevAmt20: -0.15
+  };
+  const fLongBad = { ...fLongGood, idealRevAmt20: 0.15 };
+  assert.ok(scoreHorizonCandidate(fLongGood, 'long', reg).score > scoreHorizonCandidate(fLongBad, 'long', reg).score);
+
+  const tightCleanBars = calmBars.map(b => ({ ...b, high: Number((b.close * 1.005).toFixed(2)) }));
+  const cleanUp = computeUpperShadowInfo(tightCleanBars, 125);
+  assert.equal(cleanUp.label, '无明显抛压');
+  const heavyBars = calmBars.map(b => ({ ...b, high: Number((b.close * 1.05).toFixed(2)) }));
+  assert.equal(computeUpperShadowInfo(heavyBars, 125).label, '上影抛压偏重');
+});
+
+test('Wave 4 microstructure helpers preserve strict zero-lookahead invariance and detect risk flags', () => {
+  const bars = makeBars({ len: 130, start: 10, step: 0.01, volumeLots: 35000 });
+  const i = 100;
+  const before = {
+    idealAmp: computeIdealAmp20(bars, i),
+    onMinusInt: computeOnMinusInt20(bars, i),
+    skew: computeSkew20(bars, i),
+    summary: summarizeMicrostructure(bars, i, { openReach20: 4 })
+  };
+  const mutated = bars.map(b => ({ ...b }));
+  for (let k = i + 1; k < mutated.length; k++) {
+    mutated[k].open *= 3; mutated[k].high *= 4; mutated[k].low *= 0.5; mutated[k].close *= 3.5; mutated[k].volume *= 10;
+  }
+  assert.deepEqual(computeIdealAmp20(mutated, i), before.idealAmp);
+  assert.deepEqual(computeOnMinusInt20(mutated, i), before.onMinusInt);
+  assert.deepEqual(computeSkew20(mutated, i), before.skew);
+  assert.deepEqual(summarizeMicrostructure(mutated, i, { openReach20: 4 }), before.summary);
+  assert.ok(before.summary.healthScore >= 15 && before.summary.healthScore <= 95);
+  assert.equal(before.summary.openReach20, 4);
+
+  // Lottery spike bar triggers skew & idealAmp warnings
+  const spikeBars = makeBars({ len: 40, start: 10, step: 0, volumeLots: 35000 });
+  spikeBars[39] = { ...spikeBars[39], open: 10, close: 11.9, high: 12.0, low: 9.9 };
+  const spikeMs = summarizeMicrostructure(spikeBars, 39);
+  assert.ok(spikeMs.skew20 > 1.5);
+  assert.ok(spikeMs.riskFlags.includes('极端彩票脉冲警示'));
 });

@@ -33,12 +33,25 @@ app.whenReady().then(async () => {
     sendKey: 'SCT123456MockTestKeyAbCd',
     sendKeys: [{ id: 'default', name: '默认微信推送', sendKey: 'SCT123456MockTestKeyAbCd', enabled: true, provider: 'serverchan-turbo' }],
     activeSendKeys: [{ id: 'default', name: '默认微信推送', sendKey: 'SCT123456MockTestKeyAbCd', enabled: true, provider: 'serverchan-turbo' }],
-    scheduleTime: '09:00',
+    scheduleTime: '09:12',
     weekdaysOnly: true,
     autoSaveFavorites: true
   };
+  let mockTaskStatus = {
+    exists: true,
+    enabled: true,
+    scheduleTime: '09:12',
+    weekdaysOnly: true,
+    nextRunTime: '2027-01-01 09:12',
+    rawNextRunTime: '2027-01-01 09:12',
+    nextPushTime: '2027-01-04 09:12',
+    skippedHolidays: [{ date: '2027-01-01', name: '元旦' }],
+    lastRunTime: '2026-12-31 09:00',
+    lastResult: 0
+  };
   ipcMain.handle('append-operation-log', async () => true);
-  ipcMain.handle('get-push-config', async () => ({ ok: true, config: mockPushConfig }));
+  ipcMain.handle('merge-morning-favorites', async () => []);
+  ipcMain.handle('get-push-config', async () => ({ ok: true, config: mockPushConfig, taskStatus: mockTaskStatus }));
   ipcMain.handle('save-push-config', async (_event, payload = {}) => {
     pushSaveCalls += 1;
     const keys = (payload.sendKeys || []).map((k, idx) => ({
@@ -55,11 +68,12 @@ app.whenReady().then(async () => {
       sendKey: active[0]?.sendKey || keys[0]?.sendKey || '',
       sendKeys: keys,
       activeSendKeys: active,
-      scheduleTime: payload.scheduleTime || '09:00',
+      scheduleTime: payload.scheduleTime || '09:12',
       weekdaysOnly: payload.weekdaysOnly !== false,
       autoSaveFavorites: payload.autoSaveFavorites !== false
     };
-    return { ok: true, config: mockPushConfig };
+    mockTaskStatus = { ...mockTaskStatus, enabled: mockPushConfig.enabled, scheduleTime: mockPushConfig.scheduleTime, weekdaysOnly: mockPushConfig.weekdaysOnly };
+    return { ok: true, config: mockPushConfig, taskStatus: mockTaskStatus, taskSyncNote: `系统定时任务已同步为${mockPushConfig.weekdaysOnly ? '交易日（自动排除周末及法定节假日）' : '每日'} ${mockPushConfig.scheduleTime}` };
   });
   ipcMain.handle('test-push-sendkey', async (_event, req = {}) => {
     pushTestCalls += 1;
@@ -290,7 +304,31 @@ app.whenReady().then(async () => {
         {key:'I',label:'机构认可',max:15,available:false,score:null,evidence:'机构持仓序列未接入'},
         {key:'M',label:'市场方向',max:10,available:false,score:null,evidence:'大盘数据待补充'}
       ]},
-      value:{score:80,valuationScore:74,quality:{available:true,score:86,evidence:'ROE18.0%，经营现金流/股1.20，流动比率2.00，资产负债率35.0%'},pe:28.6,pb:3.2,dcf:{available:false,evidence:'缺少可验证的自由现金流预测、净债务与增长假设，暂不计算DCF或目标价'},moat:{available:false,evidence:'护城河需要人工核验，当前不自动给高分'},source:'东方财富F10主要指标'}
+      value:{score:80,valuationScore:74,quality:{available:true,score:86,evidence:'ROE18.0%，经营现金流/股1.20，流动比率2.00，资产负债率35.0%'},pe:28.6,pb:3.2,dcf:{available:false,evidence:'缺少可验证的自由现金流预测、净债务与增长假设，暂不计算DCF或目标价'},moat:{available:false,evidence:'护城河需要人工核验，当前不自动给高分'},source:'东方财富F10主要指标'},
+      fundamentalProfile:{
+        version:'fundamental-v1',available:true,isFinancial:false,institutionKind:'',latestReport:'2026一季报',source:'东方财富F10主要指标',
+        score:81,grade:'A+ 核心优质',gradeCode:'A+',gradeTone:'green',availablePillars:5,totalPillars:5,
+        dupont:{driver:'高净利驱动',detail:'净利率 22.0% × 周转 0.65 × 乘数 1.54'},
+        fScore:{score:7,available:8,max:9,grade:'卓越',priorReport:'2025一季报',items:[
+          {key:'roaPos',label:'资产回报为正 (ROA>0)',status:'pass',value:'11.20%'},
+          {key:'ocfPos',label:'经营现金流为正 (OCF>0)',status:'pass',value:'1.20元/股'},
+          {key:'dRoa',label:'同报告期 ROA 改善',status:'pass',value:'+0.80pct'}
+        ]},
+        pillars:{
+          profitability:{key:'profitability',label:'盈利与杜邦',score:84,status:'优质',metrics:'ROE 18.0% · 毛利 42.0%',knowledge:'高净利驱动'},
+          growth:{key:'growth',label:'成长与拐点',score:82,status:'高景气',metrics:'扣非/净利 30.0% · 营收 18.0%',knowledge:'扣非占比 92%'},
+          cashflow:{key:'cashflow',label:'现金流含金',score:79,status:'扎实',metrics:'净现比 1.15 · OCF/股 1.20',knowledge:'收现比 1.04'},
+          safety:{key:'safety',label:'负债与排雷',score:80,status:'安全',metrics:'负债率 35.0% · 流动比 2.00',knowledge:'未触发财务排雷条件'},
+          valuation:{key:'valuation',label:'估值安全边际',score:76,status:'低估/合理',metrics:'PE 28.6 · PB 3.20',knowledge:'PEG 0.95 · 中盘'}
+        },
+        landmines:{hard:[],soft:[],hasHard:false},
+        horizonFit:{
+          short:{horizon:'short',score:80,verdict:'排雷通过',scoreDelta:3,exposureMultiplier:1,reason:'无硬雷'},
+          mid:{horizon:'mid',score:82,verdict:'景气适配',scoreDelta:6,exposureMultiplier:1,reason:'成长拐点匹配'},
+          long:{horizon:'long',score:83,verdict:'长线优选',scoreDelta:10,exposureMultiplier:1,reason:'安全边际充足'}
+        },
+        summary:'基本盘 A+ 核心优质(81分) · F-Score 7/8 · ROE 18.0% · PE 28.6 · 无硬雷'
+      }
     },
     fundFlowPeriod: {
       available:true, days:10, startDate:'2026-07-30', endDate:'2026-08-12',
@@ -382,7 +420,7 @@ app.whenReady().then(async () => {
     }
   });
   win.webContents.on('console-message', (_event, level, message) => {
-    if (level >= 2 && !message.includes('No handler registered')) {
+    if (level >= 2) {
       errors.push(message);
       console.error(`[renderer] ${message}`);
     }
@@ -897,6 +935,11 @@ app.whenReady().then(async () => {
       detailScoreLabel:score?.querySelector('span')?.textContent || '',
       detailText:document.querySelector('[data-history-for="603567"]')?.innerText || '',
       canslimRows:document.querySelectorAll('[data-history-for="603567"] .framework-table tbody tr').length,
+      fundamentalPillars:document.querySelectorAll('[data-history-for="603567"] .fundamental-pillar-card').length,
+      fundamentalFScoreItems:document.querySelectorAll('[data-history-for="603567"] .fscore-item').length,
+      intradayTPanel:Boolean(document.querySelector('[data-intraday-t-for="603567"] .intraday-t-panel')),
+      intradayTGridCols:document.querySelectorAll('[data-intraday-t-for="603567"] .intraday-t-grid > div').length,
+      intradayTControls:Boolean(document.querySelector('[data-t-toggle="603567"]') && document.querySelector('[data-t-interval="603567"]') && document.querySelector('[data-t-refresh="603567"]')),
       savedScore:savedStock?.score,
       savedSignalScore:savedStock?.signalScore
     };
@@ -1221,6 +1264,11 @@ app.whenReady().then(async () => {
     && state.scoreConsistencyState.detailText.includes('2026一季报')
     && state.scoreConsistencyState.detailText.includes('暂不计算DCF或目标价')
     && state.scoreConsistencyState.canslimRows >= 8
+    && state.scoreConsistencyState.fundamentalPillars === 5
+    && state.scoreConsistencyState.fundamentalFScoreItems === 3
+    && state.scoreConsistencyState.intradayTPanel === true
+    && state.scoreConsistencyState.intradayTGridCols === 4
+    && state.scoreConsistencyState.intradayTControls === true
     && !state.scoreConsistencyState.detailText.includes('技术评分76/100')
     && state.marketColorState.up === 'rgb(220, 38, 38)'
     && state.marketColorState.down === 'rgb(22, 163, 74)'
@@ -1431,13 +1479,21 @@ app.whenReady().then(async () => {
     const detailHeaderBadge = document.querySelector('#detailPanel [data-detail-abnormal-badge="688041"] .abnormal-badge')?.textContent?.trim() || '';
     const detailAbnormalText = document.querySelector('#detailPanel [data-abnormal-panel-for="688041"]')?.innerText || '';
     const detailMacroText = document.querySelector('#detailPanel .macro-leader-section')?.textContent || '';
+    const hasRedesignedLayout = Boolean(document.querySelector('#detailPanel .detail-quote-card')) &&
+      Boolean(document.querySelector('#detailPanel .detail-hero-card')) &&
+      Boolean(document.querySelector('#detailPanel .detail-quick-nav'));
+    const toggleBtn = document.querySelector('#detailPanel [data-detail-toggle-all]');
+    toggleBtn?.click();
+    const expandedAll = [...document.querySelectorAll('#detailPanel [data-history-for="688041"] details.cycle-fold')].every(d => d.open);
+    toggleBtn?.click();
+    const collapsedAll = [...document.querySelectorAll('#detailPanel [data-history-for="688041"] details.cycle-fold')].every(d => !d.open);
     labels = savedLabels;
     activeLabel = labels[0]?.name || '';
     return {
       recHasYi: recCardHtml.includes('abnormal-policy-triggered') && recCardHtml.includes('>异<'),
       favHasYi: favBadgeText === '异' && favIsPolicyTriggered,
       detailHasYi: detailHeaderBadge === '异',
-      detailPanelComplete: detailAbnormalText.includes('政策风控异动监测与触发距离测算') && detailAbnormalText.includes('差多少触发政策监控异动') && detailAbnormalText.includes('连续3日异常波动') && detailMacroText.includes('大盘资金流向 · 市场情绪 · 模块与龙头身位联动')
+      detailPanelComplete: hasRedesignedLayout && expandedAll && collapsedAll && detailAbnormalText.includes('政策风控异动监测与触发距离测算') && detailAbnormalText.includes('差多少触发政策监控异动') && detailAbnormalText.includes('连续3日异常波动') && detailMacroText.includes('大盘资金流向 · 市场情绪 · 模块与龙头身位联动')
     };
   })()`);
   const abnormalUiUsable = abnormalUiState.recHasYi && abnormalUiState.favHasYi && abnormalUiState.detailHasYi && abnormalUiState.detailPanelComplete;
@@ -1451,6 +1507,14 @@ app.whenReady().then(async () => {
     const opened = modal && !modal.classList.contains('hidden');
     const initialListText = document.getElementById('pushSendKeyList')?.textContent || '';
     const showsInitialKey = initialListText.includes('SCT123456MockTestKeyAbCd');
+    const showsScheduleTime = document.getElementById('pushScheduleTime')?.value === '09:12';
+    const taskBarText = document.getElementById('pushTaskStatusBar')?.textContent || '';
+    const showsTaskStatus = taskBarText.includes('交易日 09:12') &&
+      taskBarText.includes('下次推送 2027-01-04 09:12') &&
+      taskBarText.includes('已跳过 01-01 元旦') &&
+      !taskBarText.includes('下次执行 2027-01-01');
+    const gridRect = document.querySelector('#pushConfigModal .push-global-grid')?.getBoundingClientRect();
+    const noGlobalGridOverflow = gridRect ? [...document.querySelectorAll('#pushConfigModal .push-global-grid > *')].every(el => el.getBoundingClientRect().right <= gridRect.right + 1) : false;
 
     // Add second key
     document.getElementById('pushKeyNameInput').value = '备用Max通道';
@@ -1473,6 +1537,14 @@ app.whenReady().then(async () => {
     await wait(80);
     const testOkText = document.getElementById('pushConfigStatus')?.textContent || '';
 
+    // Duplicate SendKey should be rejected without adding
+    document.getElementById('pushKeyNameInput').value = '重复通道';
+    document.getElementById('pushKeyValueInput').value = 'SCT123456MockTestKeyAbCd';
+    document.getElementById('submitPushKeyBtn').click();
+    await wait(40);
+    const dupRejected = (document.getElementById('pushConfigStatus')?.textContent || '').includes('已存在') &&
+      document.querySelectorAll('#pushSendKeyList .push-key-row').length === 2;
+
     // Delete second key
     const delBtns = document.querySelectorAll('#pushSendKeyList [data-push-delete]');
     delBtns[1]?.click();
@@ -1485,8 +1557,8 @@ app.whenReady().then(async () => {
     const closed = modal.classList.contains('hidden');
 
     return {
-      ok: opened && showsInitialKey && countAfterAdd === 2 && editedVisible && testOkText.includes('测试推送已发送') && countAfterDelete === 1 && closed,
-      opened, showsInitialKey, countAfterAdd, editedVisible, testOkText, countAfterDelete, closed
+      ok: opened && showsInitialKey && showsScheduleTime && showsTaskStatus && noGlobalGridOverflow && countAfterAdd === 2 && editedVisible && dupRejected && testOkText.includes('测试推送已发送') && countAfterDelete === 1 && closed,
+      opened, showsInitialKey, showsScheduleTime, showsTaskStatus, noGlobalGridOverflow, countAfterAdd, editedVisible, dupRejected, testOkText, countAfterDelete, closed
     };
   })()`);
   const pushConfigUiUsable = Boolean(pushConfigUiState?.ok) && pushSaveCalls >= 3 && pushTestCalls >= 1;
@@ -1523,10 +1595,12 @@ app.whenReady().then(async () => {
     const hubUpColor = document.querySelector('#cycleHubBody .hub-card-price .up') ? getComputedStyle(document.querySelector('#cycleHubBody .hub-card-price .up')).color : '';
 
     const search = document.getElementById('hubWatchSearch');
+    let searchNodePreserved = false;
     if (search) {
       search.value = '不存在代码999';
       search.dispatchEvent(new Event('input', { bubbles: true }));
       await wait(40);
+      searchNodePreserved = document.getElementById('hubWatchSearch') === search;
     }
     const watchEmptyFiltered = (document.getElementById('cycleHubBody')?.textContent || '').includes('暂无实时异动标的');
 
@@ -1536,8 +1610,8 @@ app.whenReady().then(async () => {
     date.value = savedDate;
     date.dispatchEvent(new Event('change'));
     return {
-      ok: legacyRemoved && pulseVisibleLive && pulseHiddenMid && hubOpened && hasAllThree && watchShowsSample && watchEmptyFiltered && hubClosed && pulseUpColor === 'rgb(220, 38, 38)' && hubUpColor === 'rgb(220, 38, 38)',
-      legacyRemoved, pulseVisibleLive, pulseHiddenMid, hubOpened, cols, hasAllThree, watchShowsSample, watchEmptyFiltered, hubClosed, pulseUpColor, hubUpColor
+      ok: legacyRemoved && pulseVisibleLive && pulseHiddenMid && hubOpened && hasAllThree && watchShowsSample && searchNodePreserved && watchEmptyFiltered && hubClosed && pulseUpColor === 'rgb(220, 38, 38)' && hubUpColor === 'rgb(220, 38, 38)',
+      legacyRemoved, pulseVisibleLive, pulseHiddenMid, hubOpened, cols, hasAllThree, watchShowsSample, searchNodePreserved, watchEmptyFiltered, hubClosed, pulseUpColor, hubUpColor
     };
   })()`);
   const cycleHubUiUsable = Boolean(cycleHubUiState?.ok);

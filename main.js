@@ -17,6 +17,8 @@ const {evaluateShortRebound, mergeShortReboundLifecycle} = require('./lib/short-
 const {evaluateShortT1Alpha, classifyShortT1Regime} = require('./lib/short-t1-alpha');
 const {evaluateAllHorizons} = require('./lib/multi-horizon-alpha');
 const {evaluateUnifiedStrategy} = require('./lib/unified-strategy-engine');
+const {evaluateFundamentals} = require('./lib/fundamental-analysis');
+const {slimRow: slimFundamentalRow} = require('./lib/fundamental-fetcher');
 
 let _unifiedCycleCache = { file: '', mtimeMs: -1, signalDate: '', byCode: new Map() };
 function readLatestCycleSignalsForUnified() {
@@ -68,7 +70,8 @@ const {createStrategyExperimentManifest,createWeeklyQualityManifest,evaluateWeek
   evaluateStrategyExperiments,replayStrategyExperiments,buildExperimentReplayInput} = require('./lib/strategy-experiments');
 const {evaluatePublishedEpisodes,mergeSavedReportCloses,assessForwardValidation} = require('./lib/recommendation-outcomes');
 const {evaluateFavoriteBatchPerformance} = require('./lib/favorite-batch-performance');
-const {executionWindow, nextTradingDay, isTradingDay} = require('./lib/trade-time');
+const {executionWindow, nextTradingDay, isTradingDay, computeNextPushRun, getSupportedCalendarYears} = require('./lib/trade-time');
+const {loadCachedChinaHolidays, refreshChinaHolidays} = require('./lib/china-holidays');
 const {buildDailyReport, classifyRecommendationRole, selectPublishedBatchStatus, reconstructLegacyPortfolio} = require('./lib/daily-report');
 const {DailyReportStore, readLedgerEntriesForDate, readLedgerEntriesOffThread, readCachedPublishedLedger,
   reportDatesToGenerate, validDate} = require('./lib/report-service');
@@ -6538,12 +6541,20 @@ function buildIndividualInvestmentAnalysis({ technical, financial, newsContext, 
     factorAnalysis:{available:factors.filter(item => item.available).length,total:factors.length},
     newsContext
   });
+  const fundamentalProfile = evaluateFundamentals({
+    financialAnalysis: financial,
+    quote,
+    industry: subject?.industry || '',
+    name: subject?.name || quote?.name || '',
+    riskProfile: subject?.riskProfile || null
+  });
   return {
     canslim,
     holdingProfile,
     dataConfidence,
     moduleLeaderProfile,
     abnormalMovement,
+    fundamentalProfile,
     marketEnvironment: { marketCapitalFlow, marketSentiment },
     value: {
       score: availableScores.length ? clampRecommendationScore(average(availableScores)) : null,
@@ -7290,6 +7301,13 @@ async function buildMarketRecommendations(marketQuotes, force = false, outcomePr
     else if (!momentumSignal && !shortReboundSignal && entryAssessment?.setupType === 'sideways-washout') signal = '震荡洗盘';
     item = { ...item, signal };
     const financialAnalysis = financialResult.status === 'fulfilled' ? financialResult.value.analysis : null;
+    const fundamentalProfile = evaluateFundamentals({
+      financialAnalysis,
+      quote: item,
+      industry: item.industry || item.sector || '',
+      name: item.name || '',
+      riskProfile: item.riskProfile || null
+    });
     let verdict = entryAnalysis.verdict;
     if (newsContext.signal === '偏谨慎' && verdict === '可关注') verdict = '等待确认';
     const distance = item.analysis.distanceToBreakout;
@@ -7337,8 +7355,9 @@ async function buildMarketRecommendations(marketQuotes, force = false, outcomePr
       code: item.code,
       name: item.name,
       quote: item,
+      bars: item.shortT1HistoryBars,
       marketStats: shortT1MarketStats,
-      cycleMatch: unifiedCycle.byCode.get(String(item.code || '').slice(-6)) || {},
+      cycleMatch: unifiedCycle.signalDate ? (unifiedCycle.byCode.get(String(item.code || '').slice(-6)) || {}) : null,
       multiHorizon,
       shortRebound: item.shortRebound,
       strategyEvaluations: item.strategyEvaluations,
@@ -7347,9 +7366,11 @@ async function buildMarketRecommendations(marketQuotes, force = false, outcomePr
       moduleLeaderProfile,
       fundFlow: fundFlowPeriod?.current ? { ...fundFlowPeriod.current, estimated: Boolean(fundFlowPeriod.estimated || fundFlowPeriod.current.estimated) } : null,
       news: newsContext?.signal ? { signal: newsContext.signal, sentiment: newsContext.signal } : null,
-      riskProfile: item.riskProfile
+      riskProfile: item.riskProfile,
+      fundamental: fundamentalProfile,
+      financialAnalysis
     });
-    item = { ...item, abnormalMovement, moduleLeaderProfile, shortT1Alpha, multiHorizon, unifiedStrategy };
+    item = { ...item, abnormalMovement, moduleLeaderProfile, shortT1Alpha, multiHorizon, fundamentalProfile, unifiedStrategy };
     const factorAnalysis = evaluateRecommendationFactors(item, factorContext, newsContext, financialAnalysis);
     const canslim = buildCanslimFromFactors(factorAnalysis);
     const sectorDescription = factorAnalysis.sectorProfile
@@ -7357,10 +7378,11 @@ async function buildMarketRecommendations(marketQuotes, force = false, outcomePr
     const capitalDescription = `${fundFlowPeriod?.available ? fundFlowPeriodEvidence(fundFlowPeriod) : '阶段主力资金暂未取得，不据此加分'}；${analyzeCapitalWindows(fundFlowPeriod, item.analysis.tradeDate).summary}`;
     const structureReason = entryAssessment?.structureSummary ? `；形态评估：${entryAssessment.structureSummary}` : '';
     const anomalyReason = abnormalMovement.active ? `；政策异动：${abnormalMovement.summary}` : '';
+    const fundamentalReason = fundamentalProfile?.available ? `；${fundamentalProfile.summary}` : '';
     const marketMacroNote = marketAssessmentContext.marketSentiment?.available
       ? `；市场情绪${marketAssessmentContext.marketSentiment.cycle}${marketAssessmentContext.marketCapitalFlow?.available ? `·${marketAssessmentContext.marketCapitalFlow.state}` : ''}`
       : '';
-    let reason = `${item.signal}；${technicalReason}；${capitalDescription}；${sectorDescription}${anomalyReason}${marketMacroNote}；${newsContext.signal === '偏积极' ? newsAssessment.confirmed ? '正向消息已获技术与阶段资金确认' : '存在正向消息但阶段资金未确认，不据此加分' : newsContext.signal === '偏谨慎' ? '存在近期风险消息，信号降级等待确认' : '消息面时效加权后中性'}（最新${newsContext.latestPublishedAt ? formatNewsTime(newsContext.latestPublishedAt) : '未取得'}，${newsContext.freshness}）；综合入场：${entryAssessment?.status || '数据待补充'}，${entryAssessment?.summary || '关键数据不足'}${structureReason}。`;
+    let reason = `${item.signal}；${technicalReason}；${capitalDescription}；${sectorDescription}${anomalyReason}${fundamentalReason}${marketMacroNote}；${newsContext.signal === '偏积极' ? newsAssessment.confirmed ? '正向消息已获技术与阶段资金确认' : '存在正向消息但阶段资金未确认，不据此加分' : newsContext.signal === '偏谨慎' ? '存在近期风险消息，信号降级等待确认' : '消息面时效加权后中性'}（最新${newsContext.latestPublishedAt ? formatNewsTime(newsContext.latestPublishedAt) : '未取得'}，${newsContext.freshness}）；综合入场：${entryAssessment?.status || '数据待补充'}，${entryAssessment?.summary || '关键数据不足'}${structureReason}。`;
     const setupAdjustment = item.analysis.accumulationSetup?.passed ? 10 : 0;
     const technicalBreakout = item.analysis.consolidationBreakout;
     const horizontalAdjustment = !technicalBreakout?.isConsolidating ? 0
@@ -9139,11 +9161,17 @@ function buildFinancialAnalysis(quarterRows, annualRows, source = '东方财富F
     quarterCount:quarters.length,annualCount:annuals.length,
     score: availableScores.length ? clampRecommendationScore(average(availableScores.map(item => item.score))) : null,
     available: availableScores.length, total: 3, hardRisks,
+    orgType: latest?.ORG_TYPE || '',
+    quarterRawRows: quarters.slice(0, 8).map(slimFundamentalRow).filter(Boolean),
+    annualRawRows: annuals.slice(0, 4).map(slimFundamentalRow).filter(Boolean),
     rows: quarters.slice(0, 5).map(row => ({
       report: row.REPORT_DATE_NAME || '', eps: financeMetric(row, 'EPSJB'), epsGrowth: financeMetric(row, 'EPSJBTZ'),
       revenueGrowth: financeMetric(row, 'TOTALOPERATEREVETZ'), profitGrowth: financeMetric(row, 'PARENTNETPROFITTZ'),
+      deductProfitGrowth: financeMetric(row, 'KCFJCXSYJLRTZ'),
       roe: financeMetric(row, 'ROEKCJQ') ?? financeMetric(row, 'ROEJQ'), grossMargin: financeMetric(row, 'XSMLL'),
-      netMargin: financeMetric(row, 'XSJLL'), cashPerShare: financeMetric(row, 'MGJYXJJE')
+      netMargin: financeMetric(row, 'XSJLL'), cashPerShare: financeMetric(row, 'MGJYXJJE'),
+      debtRatio: financeMetric(row, 'ZCFZL'), currentRatio: financeMetric(row, 'LD'),
+      ncoNetProfit: financeMetric(row, 'NCO_NETPROFIT'), orgType: row.ORG_TYPE || ''
     }))
   };
 }
@@ -11037,6 +11065,7 @@ async function fetchStockHistory({ code, name, industry = '', sector = '', force
   analysis.holdingPeriod = investmentAnalysis.holdingProfile.primary;
   analysis.abnormalMovement = investmentAnalysis.abnormalMovement;
   analysis.moduleLeaderProfile = investmentAnalysis.moduleLeaderProfile;
+  analysis.fundamentalProfile = investmentAnalysis.fundamentalProfile;
   analysis.marketEnvironmentProfile = investmentAnalysis.marketEnvironment;
   const detailBreadthTotal = Number(analysisMarketOverview.breadth?.up || 0) + Number(analysisMarketOverview.breadth?.down || 0);
   const detailMarketStats = detailBreadthTotal > 0 ? {
@@ -11155,8 +11184,9 @@ async function fetchStockHistory({ code, name, industry = '', sector = '', force
     code: cacheKey,
     name,
     quote: enrichedLiveQuote || liveQuote || { code: cacheKey },
+    bars: history,
     marketStats: detailMarketStats,
-    cycleMatch: detailCycle.byCode.get(String(cacheKey || '').slice(-6)) || {},
+    cycleMatch: detailCycle.signalDate ? (detailCycle.byCode.get(String(cacheKey || '').slice(-6)) || {}) : null,
     multiHorizon: detailMultiHorizon,
     shortRebound: analysis.shortRebound,
     strategyEvaluations: analysis.strategyEvaluations,
@@ -11165,7 +11195,9 @@ async function fetchStockHistory({ code, name, industry = '', sector = '', force
     moduleLeaderProfile: analysis.moduleLeaderProfile,
     fundFlow: fundFlowPeriod?.current ? { ...fundFlowPeriod.current, estimated: Boolean(fundFlowPeriod.estimated || fundFlowPeriod.current.estimated) } : null,
     news: newsContext?.signal ? { signal: newsContext.signal, sentiment: newsContext.signal } : null,
-    riskProfile
+    riskProfile,
+    fundamental: investmentAnalysis.fundamentalProfile,
+    financialAnalysis
   });
   detailUnifiedStrategy.response=require('./lib/morning-context').priceResponse(history,observationPhase.phase==='closed');
   const morning=await readMorningSnapshot(currentChinaDate());
@@ -11832,7 +11864,10 @@ function fetchMarketOverviewInWorker(request, onProgress = () => {}) {
         current.on('exit', code => {
           const unexpected = marketWorker === current;
           if (unexpected) marketWorker = null;
-          if (unexpected && code !== 0) appendLogLine({type:'error', action:'market_worker_exit', message:'大盘分析线程退出', detail:{code}});
+          if (unexpected && code !== 0) {
+            const mem = process.memoryUsage();
+            appendLogLine({type:'error', action:'market_worker_exit', message:'大盘分析线程退出', detail:{code, rssMB:Math.round(mem.rss/1048576), heapUsedMB:Math.round(mem.heapUsed/1048576)}});
+          }
         });
       }
       const worker = marketWorker;
@@ -11880,9 +11915,11 @@ function fetchMarketOverviewInWorker(request, onProgress = () => {}) {
 }
 
 if (!isMainThread && workerData?.marketAnalysis) {
+  try { loadCachedChinaHolidays(dataRootPath()); } catch {}
   parentPort.on('message', async request => {
     const startedAt = Date.now() - 1000;
     try {
+      try { loadCachedChinaHolidays(dataRootPath()); } catch {}
       const result = await fetchMarketOverview(Boolean(request.force), request.favoriteOutcomes,
         progress => parentPort.postMessage({ progress }));
       const freshQuotes = [...quoteCache.values()].filter(quote => (Date.parse(quote?.fetchedAt) || 0) >= startedAt);
@@ -11894,12 +11931,14 @@ if (!isMainThread && workerData?.marketAnalysis) {
 }
 
 if (!isMainThread && workerData?.fullMarketResearch) {
+  try { loadCachedChinaHolidays(dataRootPath()); } catch {}
   runFullMarketResearchJob(workerData.request || {}, progress => parentPort.postMessage({progress}))
     .then(result => parentPort.postMessage({result}))
     .catch(error => parentPort.postMessage({error:error.stack || error.message}));
 }
 
 if (!isMainThread && workerData?.publishedOutcomes) {
+  try { loadCachedChinaHolidays(dataRootPath()); } catch {}
   localPublishedOutcomes(workerData.asOfDate)
     .then(result => parentPort.postMessage({result}))
     .catch(error => parentPort.postMessage({error:error.stack || error.message}));
@@ -11961,7 +12000,9 @@ function startFullMarketResearch(request = {}, sender = null) {
 app.on('before-quit', () => {
   cyclePublisher?.kill();
   stopDailyReportScheduler();
-  marketWorker?.terminate();
+  const mWorker = marketWorker;
+  marketWorker = null;
+  mWorker?.terminate();
   const worker = fullMarketWorker;
   fullMarketWorker = null;
   worker?.terminate();
@@ -12117,9 +12158,13 @@ ipcMain.handle('read-opening-study',async (_event,prior)=>{
   return record;
 });
 async function readMorningSnapshot(today){
-  const file=path.join(dataRootPath(),'cache','morning',today+'.json');
-  const data=(await readJsonWithBackup(file)).value;
-  return data?.todayDate===today && nextTradingDay(data.prior)===today ? data : null;
+  const shared=require('./lib/push-data-root').pushDataRoot();
+  for(const root of new Set([shared,dataRootPath()])){
+    const file=path.join(root,'cache','morning',today+'.json');
+    const data=(await readJsonWithBackup(file)).value;
+    if(data?.todayDate===today && nextTradingDay(data.prior)===today) return data;
+  }
+  return null;
 }
 
 ipcMain.handle('read-cycle-signals', async () => {
@@ -13047,8 +13092,12 @@ ipcMain.handle('load-user-state', async () => {
   return getUserStateStore().load();
 });
 
-ipcMain.handle('merge-morning-favorites', async () =>
-  require('./lib/daily-push-favorites').readPushInbox(dataRootPath()));
+ipcMain.handle('merge-morning-favorites', async () => {
+  const {readPushInbox}=require('./lib/daily-push-favorites');
+  const shared=require('./lib/push-data-root').pushDataRoot();
+  const legacy=shared===dataRootPath()?[]:await readPushInbox(dataRootPath());
+  return [...legacy,...await readPushInbox(shared)];
+});
 
 ipcMain.handle('save-user-state', async (_event, state) => {
   try {
@@ -13099,10 +13148,77 @@ ipcMain.handle('open-external-url', async (_event, url) => {
 
 ipcMain.handle('append-operation-log', async (_event, entry) => appendLogLine(entry || {}));
 
+function readWindowsPushTaskState() {
+  if (process.platform !== 'win32') return { exists: false };
+  try {
+    const { spawnSync } = require('node:child_process');
+    const ps = "$t=Get-ScheduledTask -TaskName 'StockAssistant-DailyMorningPush' -ErrorAction SilentlyContinue; if(-not $t){ '{}' } else { $i=Get-ScheduledTaskInfo -TaskName 'StockAssistant-DailyMorningPush' -ErrorAction SilentlyContinue; $tr=$t.Triggers | Select-Object -First 1; $st=if($tr.StartBoundary){ $tr.StartBoundary } else { '' }; $tt=if($tr){ $tr.CimClass.CimClassName } else { '' }; $d=if($null -ne $tr.DaysOfWeek){ $tr.DaysOfWeek } else { '' }; @{ exists=$true; enabled=($t.State -ne 'Disabled'); triggerType=$tt; startBoundary=$st; daysOfWeek=$d; nextRunTime=if($i.NextRunTime){$i.NextRunTime.ToString('yyyy-MM-dd HH:mm')}else{''}; lastRunTime=if($i.LastRunTime){$i.LastRunTime.ToString('yyyy-MM-dd HH:mm')}else{''}; lastResult=$i.LastTaskResult } | ConvertTo-Json -Compress }";
+    const r = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', ps], {
+      encoding: 'utf8',
+      timeout: 5000,
+      windowsHide: true
+    });
+    if (r.status !== 0 || !r.stdout?.trim()) return { exists: false };
+    const raw = JSON.parse(r.stdout.trim());
+    if (!raw?.exists) return { exists: false };
+    const m = String(raw.startBoundary || '').match(/T(\d{2}:\d{2})/);
+    const scheduleTime = m ? m[1] : '';
+    const triggerType = String(raw.triggerType || '');
+    const daysMask = raw.daysOfWeek !== null && raw.daysOfWeek !== undefined && raw.daysOfWeek !== '' ? Number(raw.daysOfWeek) : NaN;
+    const weekdaysOnly = triggerType === 'MSFT_TaskDailyTrigger'
+      ? false
+      : (Number.isFinite(daysMask) && daysMask > 0
+        ? (daysMask & 65) === 0
+        : (String(raw.daysOfWeek || '') ? !/Saturday|Sunday/i.test(String(raw.daysOfWeek)) : true));
+    return {
+      exists: true,
+      enabled: Boolean(raw.enabled),
+      scheduleTime,
+      weekdaysOnly,
+      nextRunTime: String(raw.nextRunTime || ''),
+      lastRunTime: String(raw.lastRunTime || ''),
+      lastResult: raw.lastResult ?? null
+    };
+  } catch {
+    return { exists: false };
+  }
+}
+
+function enrichPushTaskStatus(taskStatus, config) {
+  const nextPush = computeNextPushRun({
+    scheduleTime: config?.scheduleTime || taskStatus?.scheduleTime || '09:12',
+    tradingDaysOnly: (config?.weekdaysOnly ?? taskStatus?.weekdaysOnly) !== false
+  });
+  return {
+    ...(taskStatus || { exists: false }),
+    nextPushTime: nextPush.nextPushTime,
+    nextPushDate: nextPush.nextPushDate,
+    skippedHolidays: nextPush.skippedHolidays,
+    calendarUnknown: nextPush.calendarUnknown,
+    calendarYears: nextPush.calendarYears || getSupportedCalendarYears(),
+    rawNextRunTime: taskStatus?.nextRunTime || ''
+  };
+}
+
 ipcMain.handle('get-push-config', async () => {
   try {
-    const { loadPushConfig } = require('./lib/serverchan-max');
-    return { ok: true, config: loadPushConfig(dataRootPath()) };
+    const { loadPushConfig, savePushConfig } = require('./lib/serverchan-max');
+    const root = dataRootPath();
+    loadCachedChinaHolidays(root);
+    refreshChinaHolidays(root).catch(() => {});
+    let config = loadPushConfig(root);
+    const taskStatus = readWindowsPushTaskState();
+    if (taskStatus.exists && taskStatus.scheduleTime && taskStatus.scheduleTime !== config.scheduleTime) {
+      const synced = await savePushConfig(root, {
+        enabled: config.enabled,
+        scheduleTime: taskStatus.scheduleTime,
+        weekdaysOnly: config.weekdaysOnly,
+        autoSaveFavorites: config.autoSaveFavorites,
+        sendKeys: config.sendKeys
+      });
+      if (synced.ok) config = synced.config;
+    }
+    return { ok: true, config, taskStatus: enrichPushTaskStatus(taskStatus, config) };
   } catch (err) {
     return { ok: false, error: err.message || String(err) };
   }
@@ -13112,6 +13228,7 @@ ipcMain.handle('save-push-config', async (_event, payload = {}) => {
   try {
     const { loadPushConfig, savePushConfig, maskSendKey } = require('./lib/serverchan-max');
     const root = dataRootPath();
+    loadCachedChinaHolidays(root);
     const prev = loadPushConfig(root);
     const saved = await savePushConfig(root, payload || {});
     if (!saved.ok) return saved;
@@ -13130,23 +13247,42 @@ ipcMain.handle('save-push-config', async (_event, payload = {}) => {
     });
 
     let taskSyncNote = '';
-    if (process.platform === 'win32' && prev.scheduleTime !== saved.config.scheduleTime) {
+    let taskStatus = readWindowsPushTaskState();
+    const needsSync = process.platform === 'win32' && (
+      !taskStatus.exists ||
+      prev.scheduleTime !== saved.config.scheduleTime ||
+      taskStatus.scheduleTime !== saved.config.scheduleTime ||
+      taskStatus.weekdaysOnly !== saved.config.weekdaysOnly ||
+      taskStatus.enabled !== saved.config.enabled
+    );
+    if (needsSync && taskStatus.exists) {
       try {
         const { spawnSync } = require('node:child_process');
-        const psCmd = `$t = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday,Tuesday,Wednesday,Thursday,Friday -At '${saved.config.scheduleTime}'; Set-ScheduledTask -TaskName 'StockAssistant-DailyMorningPush' -Trigger $t | Out-Null`;
+        const triggerCmd = saved.config.weekdaysOnly
+          ? `New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday,Tuesday,Wednesday,Thursday,Friday -At '${saved.config.scheduleTime}'`
+          : `New-ScheduledTaskTrigger -Daily -At '${saved.config.scheduleTime}'`;
+        const enableCmd = saved.config.enabled
+          ? "Enable-ScheduledTask -TaskName 'StockAssistant-DailyMorningPush' | Out-Null"
+          : "Disable-ScheduledTask -TaskName 'StockAssistant-DailyMorningPush' | Out-Null";
+        const psCmd = `$ErrorActionPreference='Stop'; $t = ${triggerCmd}; Set-ScheduledTask -TaskName 'StockAssistant-DailyMorningPush' -Trigger $t | Out-Null; ${enableCmd}`;
         const r = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', psCmd], {
           encoding: 'utf8',
           timeout: 8000,
           windowsHide: true
         });
-        taskSyncNote = r.status === 0
-          ? `Windows 定时任务已同步为 ${saved.config.scheduleTime}`
-          : '配置已生效（定时任务时间同步跳过，可手动运行 register-morning-push.ps1 更新）';
+        if (r.status === 0) {
+          taskStatus = readWindowsPushTaskState();
+          taskSyncNote = `系统定时任务已同步为${saved.config.weekdaysOnly ? '交易日（自动排除周末及法定节假日）' : '每日'} ${saved.config.scheduleTime}`;
+        } else {
+          taskSyncNote = '配置已生效（系统定时任务同步跳过，可手动运行 register-morning-push.ps1 更新）';
+        }
       } catch {
-        taskSyncNote = '配置已生效（定时任务时间同步跳过）';
+        taskSyncNote = '配置已生效（系统定时任务同步跳过）';
       }
+    } else if (process.platform === 'win32' && !taskStatus.exists) {
+      taskSyncNote = '配置已生效（尚未注册系统定时任务，请运行 scripts/register-morning-push.ps1）';
     }
-    return { ok: true, config: saved.config, taskSyncNote };
+    return { ok: true, config: saved.config, taskSyncNote, taskStatus: enrichPushTaskStatus(taskStatus, saved.config) };
   } catch (err) {
     return { ok: false, error: err.message || String(err) };
   }
@@ -13257,46 +13393,56 @@ function reportCandidateDates(firstDate, today, limit = 20) {
   return dates.slice(-limit);
 }
 
+let dailyReportSchedulerRunning = false;
+const onPowerResume = () => { void runScheduledDailyReports(); };
+
 async function runScheduledDailyReports() {
-  if (dailyReportStopping || dailyReportRunning) return;
-  const clock = chinaClockParts();
-  const loaded = await readJsonWithBackup(reportJobsFile(), null);
-  const jobs = loaded.value || {schemaVersion:1,featureEnabledAt:clock.date,attempts:{}};
-  const firstDate = jobs.featureEnabledAt || clock.date;
-  const reports = await dailyReportStore().list();
-  const candidates = reportCandidateDates(firstDate, clock.date);
-  const missing = reportDatesToGenerate({
-    evidenceDates:candidates,
-    existingDates:reports.map(item => item.tradeDate),
-    now:Date.now(),
-    isTradingDay,
-    maxDates:20
-  });
-  const correction = reports.filter(item => item.tradeDate < clock.date && candidates.includes(item.tradeDate)
-    && Number(item.schemaVersion || 1) < 2 && !jobs.correctionAttempts?.[item.tradeDate]).slice(0, 2);
-  for (const item of correction) if (!missing.includes(item.tradeDate)) missing.push(item.tradeDate);
-  const todayReport = reports.find(item => item.tradeDate === clock.date);
-  const minute = clock.hour * 60 + clock.minute;
-  const retryThresholds = [15 * 60 + 30, 15 * 60 + 40, 16 * 60];
-  const attempts = Number(jobs.attempts?.[clock.date] || 0);
-  if (todayReport?.status === 'partial' && attempts < retryThresholds.length && minute >= retryThresholds[attempts] && !missing.includes(clock.date)) {
-    missing.push(clock.date);
-  }
-  for (const date of missing.sort()) {
-    if (dailyReportStopping) break;
-    try {
-      await generateDailyReport(date, {force:false,manual:false,reason:date === clock.date ? '收盘定时生成' : '启动自动补报'});
-    } catch {}
-    jobs.attempts ||= {};
-    jobs.attempts[date] = Number(jobs.attempts[date] || 0) + 1;
-    if (correction.some(item => item.tradeDate === date)) {
-      jobs.correctionAttempts ||= {};
-      jobs.correctionAttempts[date] = Number(jobs.correctionAttempts[date] || 0) + 1;
+  if (dailyReportStopping || dailyReportRunning || dailyReportSchedulerRunning) return;
+  dailyReportSchedulerRunning = true;
+  try {
+    const clock = chinaClockParts();
+    const loaded = await readJsonWithBackup(reportJobsFile(), null);
+    const jobs = loaded.value || {schemaVersion:1,featureEnabledAt:clock.date,attempts:{}};
+    const firstDate = jobs.featureEnabledAt || clock.date;
+    const reports = await dailyReportStore().list();
+    const candidates = reportCandidateDates(firstDate, clock.date);
+    const missing = reportDatesToGenerate({
+      evidenceDates:candidates,
+      existingDates:reports.map(item => item.tradeDate),
+      now:Date.now(),
+      isTradingDay,
+      maxDates:20
+    });
+    const correction = reports.filter(item => item.tradeDate < clock.date && candidates.includes(item.tradeDate)
+      && Number(item.schemaVersion || 1) < 2 && !jobs.correctionAttempts?.[item.tradeDate]).slice(0, 2);
+    for (const item of correction) if (!missing.includes(item.tradeDate)) missing.push(item.tradeDate);
+    const todayReport = reports.find(item => item.tradeDate === clock.date);
+    const minute = clock.hour * 60 + clock.minute;
+    const retryThresholds = [15 * 60 + 30, 15 * 60 + 40, 16 * 60];
+    const attempts = Number(jobs.attempts?.[clock.date] || 0);
+    if (todayReport?.status === 'partial' && attempts < retryThresholds.length && minute >= retryThresholds[attempts] && !missing.includes(clock.date)) {
+      missing.push(clock.date);
     }
-    jobs.lastCheckedAt = new Date().toISOString();
-    await atomicWriteJson(reportJobsFile(), jobs);
+    for (const date of missing.sort()) {
+      if (dailyReportStopping) break;
+      try {
+        await generateDailyReport(date, {force:false,manual:false,reason:date === clock.date ? '收盘定时生成' : '启动自动补报'});
+      } catch {}
+      jobs.attempts ||= {};
+      jobs.attempts[date] = Number(jobs.attempts[date] || 0) + 1;
+      if (correction.some(item => item.tradeDate === date)) {
+        jobs.correctionAttempts ||= {};
+        jobs.correctionAttempts[date] = Number(jobs.correctionAttempts[date] || 0) + 1;
+      }
+      jobs.lastCheckedAt = new Date().toISOString();
+      await atomicWriteJson(reportJobsFile(), jobs);
+    }
+    if (!loaded.value) await atomicWriteJson(reportJobsFile(), jobs);
+  } catch (err) {
+    appendLogLine({ type: 'warn', action: 'daily_report_scheduler_failed', message: err.message || String(err), stack: err.stack || String(err) });
+  } finally {
+    dailyReportSchedulerRunning = false;
   }
-  if (!loaded.value) await atomicWriteJson(reportJobsFile(), jobs);
 }
 
 function startDailyReportScheduler() {
@@ -13304,8 +13450,8 @@ function startDailyReportScheduler() {
   clearInterval(dailyReportTimer);
   dailyReportTimer = setInterval(() => void runScheduledDailyReports(), 60 * 1000);
   dailyReportRetryTimers.push(setTimeout(() => void runScheduledDailyReports(), 6000));
-  powerMonitor?.removeListener?.('resume', runScheduledDailyReports);
-  powerMonitor?.on?.('resume', runScheduledDailyReports);
+  powerMonitor?.removeListener?.('resume', onPowerResume);
+  powerMonitor?.on?.('resume', onPowerResume);
 }
 
 function stopDailyReportScheduler() {
@@ -13314,7 +13460,7 @@ function stopDailyReportScheduler() {
   dailyReportTimer = null;
   dailyReportRetryTimers.forEach(clearTimeout);
   dailyReportRetryTimers = [];
-  powerMonitor?.removeListener?.('resume', runScheduledDailyReports);
+  powerMonitor?.removeListener?.('resume', onPowerResume);
 }
 
 function createWindow() {
@@ -13355,6 +13501,11 @@ function createWindow() {
 
 app.whenReady().then(() => {
   appendLogLine({ type: 'info', message: '应用启动' });
+  try {
+    const root = dataRootPath();
+    loadCachedChinaHolidays(root);
+    refreshChinaHolidays(root).catch(() => {});
+  } catch {}
   initializeFundFlowRecoveryManifest().then(manifest => {
     if (manifest?.status !== 'complete') appendLogLine({type:'warn', action:'fund_flow_recovery_pending',
       message:'上市以来逐日资金恢复仍有公开数据缺口', detail:{status:manifest?.status,ranges:manifest?.ranges?.length || 0}});
@@ -13372,6 +13523,7 @@ app.on('window-all-closed', () => {
 });
 
 module.exports = {
+  readMorningSnapshot,
   dragonPathRanks,
   assessDragonCore,
   reportNewsBeforeCutoff,

@@ -132,11 +132,51 @@ test('saveDailyPicksToFavorites round-trips via loadFiles/saveFiles with evidenc
     const todayLabel = loaded.value.labels.find(l => l.name === '20261230推送');
     assert.equal(todayLabel.stocks.length, 3);
     assert.equal(todayLabel.stocks[0].favoriteEntrySnapshot.isResonance, true);
+    assert.equal(todayLabel.stocks[0].referenceAdjustment, 'none');
+    assert.equal(todayLabel.stocks[0].favoriteEntrySnapshot.adjustment, 'none');
+    assert.equal(todayLabel.stocks[0].favoriteEntrySnapshot.sourceType, 'recommendation');
+    assert.ok(todayLabel.stocks[0].favoriteEntrySnapshot.modelVersion);
+    assert.ok(todayLabel.stocks[0].favoriteEntrySnapshot.favoriteEventId);
 
     const r2 = await saveDailyPicksToFavorites(tmpDir, SAMPLE_PAYLOAD);
     assert.equal(r2.saved, false);
     assert.equal(r2.addedCount, 0);
     assert.equal(r2.revision, r1.revision);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('queueDailyPicks returns consistent shape and readPushInbox skips corrupt JSON files', async () => {
+  const { queueDailyPicks, readPushInbox } = require('../lib/daily-push-favorites');
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-stock-inbox-'));
+  try {
+    const empty = await queueDailyPicks(tmpDir, {
+      todayDate: '2026-12-28',
+      cycleSession: { '1': [], '20': [], '60': [] },
+      multiHorizonPicks: { short: [], mid: [], long: [] }
+    });
+    assert.equal(empty.saved, true);
+    assert.equal(empty.queued, true);
+    assert.equal(empty.addedCount, 0);
+    assert.deepEqual(empty.labelSummary, []);
+
+    const q1 = await queueDailyPicks(tmpDir, SAMPLE_PAYLOAD);
+    assert.equal(q1.saved, true);
+    assert.equal(q1.queued, true);
+    assert.equal(q1.addedCount, 3);
+    assert.equal(q1.skippedCount, 0);
+
+    const q2 = await queueDailyPicks(tmpDir, SAMPLE_PAYLOAD);
+    assert.equal(q2.saved, false);
+    assert.equal(q2.queued, true);
+    assert.equal(q2.addedCount, 0);
+    assert.equal(q2.skippedCount, 3);
+
+    fs.writeFileSync(path.join(tmpDir, 'data', 'push-favorites-inbox', '2026-12-29.json'), '{bad json', 'utf8');
+    const entries = await readPushInbox(tmpDir);
+    assert.equal(entries.length, 2);
+    assert.equal(entries[1].date, '2026-12-30');
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }

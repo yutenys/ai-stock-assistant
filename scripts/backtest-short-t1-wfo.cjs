@@ -143,9 +143,53 @@ function simulatePortfolio(panel, selectFnOrByIdx, {
   let maxDD = 0;
   let intraBarAmbiguousCount = 0;
 
+  let pending = null;
   for (let pIdx = startIdx; pIdx < panel.length; pIdx++) {
     const day = panel[pIdx];
     const d = day.date;
+
+    // Execute prior-close orders before today's exits; never borrow future sale proceeds.
+    if (pending) {
+      for (const pick of pending.picks) {
+        if (positions.length >= maxPositions) break;
+        const st = pick.st;
+        const iNext = st.dateIdx.get(d);
+        if (iNext === undefined || iNext <= pick.i) continue;
+        const bPrev = st.bars[pick.i];
+        const bNext = st.bars[iNext];
+        if (!(bNext[5] > 0)) continue;
+        const upperLim = bPrev[2] * (1 + st.lim - 0.005);
+        if (bNext[1] >= upperLim) continue; // unfillable limit-up open
+
+        const rawEntry = entryMode === 'vwap4'
+          ? (bNext[1] + bNext[2] + bNext[3] + bNext[4]) / 4
+          : bNext[1];
+        const fillBuy = Math.min(bPrev[2] * (1 + st.lim), rawEntry * (1 + slip));
+        const budget = Math.min(cash * 0.995, pending.targetPerSlot);
+        const lot = st.lot;
+        const qty = Math.floor(budget / (fillBuy * (1 + 0.0003)) / lot) * lot;
+        if (qty < lot) continue;
+        const gross = fillBuy * qty;
+        const total = gross + calcFees(gross, 'buy');
+        if (total > cash) continue;
+        cash -= total;
+        positions.push({
+          st,
+          entryDate: d,
+          buyPrice: fillBuy,
+          qty,
+          costTotal: total,
+          holdCount: 0,
+          maxHold: pick.holdDays ?? holdDays,
+          stopPct: pick.stopPct ?? stopLossPct,
+          tpPct: pick.tpPct ?? takeProfitPct,
+          maxFavPrice: bNext[3],
+          maxAdvPrice: bNext[4],
+          regime: pending.regimeKey
+        });
+      }
+      pending = null;
+    }
 
     // 1. Exits (T+1 sell lock strictly enforced: entryDate < d)
     for (let k = positions.length - 1; k >= 0; k--) {
@@ -211,10 +255,9 @@ function simulatePortfolio(panel, selectFnOrByIdx, {
     }
 
     // 2. Signals at day d close -> blind execution at day d+1 open
-    const nextDay = panel[pIdx + 1];
     const openSlots = maxPositions - positions.length;
     const blocked = enforceCrashHalt && day.regime.crashWarning;
-    if (nextDay && openSlots > 0 && !blocked && day.regime.allowNewEntry) {
+    if (openSlots > 0 && !blocked && day.regime.allowNewEntry) {
       const heldCodes = new Set(positions.map(p => p.st.code));
       const selectFn = typeof selectFnOrByIdx === 'function' ? selectFnOrByIdx : selectFnOrByIdx[pIdx];
       const picks = selectFn ? selectFn(day, openSlots, heldCodes) : [];
@@ -225,44 +268,7 @@ function simulatePortfolio(panel, selectFnOrByIdx, {
       }, 0);
       const targetPerSlot = (equityNow * scale) / maxPositions;
 
-      for (const pick of picks) {
-        if (positions.length >= maxPositions) break;
-        const st = pick.st;
-        const iNext = st.dateIdx.get(nextDay.date);
-        if (iNext === undefined || iNext <= pick.i) continue;
-        const bPrev = st.bars[pick.i];
-        const bNext = st.bars[iNext];
-        if (!(bNext[5] > 0)) continue;
-        const upperLim = bPrev[2] * (1 + st.lim - 0.005);
-        if (bNext[1] >= upperLim) continue; // unfillable limit-up open
-
-        const rawEntry = entryMode === 'vwap4'
-          ? (bNext[1] + bNext[2] + bNext[3] + bNext[4]) / 4
-          : bNext[1];
-        const fillBuy = Math.min(bPrev[2] * (1 + st.lim), rawEntry * (1 + slip));
-        const budget = Math.min(cash * 0.995, targetPerSlot);
-        const lot = st.lot;
-        const qty = Math.floor(budget / (fillBuy * (1 + 0.0003)) / lot) * lot;
-        if (qty < lot) continue;
-        const gross = fillBuy * qty;
-        const total = gross + calcFees(gross, 'buy');
-        if (total > cash) continue;
-        cash -= total;
-        positions.push({
-          st,
-          entryDate: nextDay.date,
-          buyPrice: fillBuy,
-          qty,
-          costTotal: total,
-          holdCount: 0,
-          maxHold: pick.holdDays ?? holdDays,
-          stopPct: pick.stopPct ?? stopLossPct,
-          tpPct: pick.tpPct ?? takeProfitPct,
-          maxFavPrice: bNext[3],
-          maxAdvPrice: bNext[4],
-          regime: day.regime.key
-        });
-      }
+      pending = { picks, targetPerSlot, regimeKey: day.regime.key, lowRiskMode: day.lowRiskMode };
     }
 
     // 3. Mark-to-market

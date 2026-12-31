@@ -143,6 +143,7 @@ test('sendServerChanMax posts JSON payload and handles success and error respons
 test('formatDailyPicksMarkdown renders unified resonance picks and favorite save summary', () => {
   const msg = formatDailyPicksMarkdown({
     todayDate: '2026-12-30',
+    scheduleTime: '09:12',
     signalDate: '2026-12-29',
     multiHorizonDate: '2026-12-29',
     regimeLabel: '震荡轮动承接',
@@ -177,6 +178,8 @@ test('formatDailyPicksMarkdown renders unified resonance picks and favorite save
   assert.match(msg.desp, /核心共振标的/);
   assert.match(msg.desp, /12Y\+WFO共振/);
   assert.match(msg.desp, /30\/35\/35/);
+  assert.match(msg.desp, /09:12（北京时间）/);
+  assert.match(msg.desp, /今日速览/);
 });
 
 test('normalizePushConfig and savePushConfig support legacy hydration, add/edit/delete, dedupe, and validation', async () => {
@@ -255,6 +258,49 @@ test('sendPushToAllActive returns error cleanly when no enabled keys exist', asy
   const emptyRes = await sendPushToAllActive({ activeSendKeys: [], sendKey: '' }, { title: 't', desp: 'd' });
   assert.equal(emptyRes.ok, false);
   assert.equal(emptyRes.sentCount, 0);
+
+  // When all keys are disabled, activeSendKeys is [] and sendPushToAllActive MUST NOT fall back to sendKey
+  const disabledCfg = normalizePushConfig({
+    enabled: true,
+    scheduleTime: '09:12',
+    sendKeys: [{ id: 'k1', name: '禁用通道', sendKey: 'SCT123456DisabledKeyAbCd', enabled: false }]
+  });
+  assert.equal(disabledCfg.activeSendKeys.length, 0);
+  assert.equal(disabledCfg.sendKey, '');
+  const disRes = await sendPushToAllActive(disabledCfg, { title: 't', desp: 'd' });
+  assert.equal(disRes.ok, false);
+  assert.equal(disRes.sentCount, 0);
+
+  // Corrupt push-config.json falls back cleanly to .bak
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-stock-pushcfg-bak-'));
+  try {
+    const cfgPath = path.join(tmpDir, 'data', 'push-config.json');
+    fs.mkdirSync(path.dirname(cfgPath), { recursive: true });
+    fs.writeFileSync(cfgPath, '{bad json', 'utf8');
+    fs.writeFileSync(`${cfgPath}.bak`, JSON.stringify({
+      enabled: true,
+      scheduleTime: '09:18',
+      sendKeys: [{ id: 'b1', name: '备份通道', sendKey: 'SCT123456BackupKeyAbCdEf', enabled: true }]
+    }), 'utf8');
+    const recovered = loadPushConfig(tmpDir);
+    assert.equal(recovered.scheduleTime, '09:18');
+    assert.equal(recovered.sendKeys[0].name, '备份通道');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+
+  // formatDailyPicksMarkdown tolerates item.morning without facts array
+  const md = formatDailyPicksMarkdown({
+    todayDate: '2026-12-31',
+    unifiedPicks: {
+      byHorizon: {
+        short: [{ code: '000001', name: '测试', morning: { status: '等待盘中确认' }, unified: { unifiedScore: 70, executionPlan: {} } }],
+        mid: [],
+        long: []
+      }
+    }
+  });
+  assert.match(md.desp, /等待盘中确认/);
 });
 
 test('extractPushResultMeta, appendPushHistory, and loadPushHistory archive rich records and merge legacy logs', async () => {

@@ -63,7 +63,9 @@ test('morning relative strength needs real flows and older direct risks override
   const ctx={close:{up:30,down:10,byCode:{'600001':stock},groups:{电池:group}},news:[]};
   assert.equal(assess(ctx,item).priority,0);
   stock.flow=1e6;
-  assert.equal(assess(ctx,item).status,'补涨观察');
+  const sup=assess(ctx,item);
+  assert.equal(sup.status,'补涨观察');
+  assert.equal(sup.pricingLabel,'未充分反映');
   Object.assign(group,{median:-2,width:.2,flow:-1e8});
   assert.equal(assess(ctx,item).status,'补跌风险');
   ctx.news=['首次回购','拟减持'].map(title=>({title,time:1,source:'公告',code:item.code}));
@@ -136,8 +138,8 @@ test('evaluateUnifiedStrategy unifies all 6 engines and promotes 12Y+WFO strong 
     moduleLeaderProfile: { role: '板块核心龙头', scoreAdjustment: 4 }
   });
   assert.equal(res.version, UNIFIED_STRATEGY_VERSION);
-  assert.deepEqual(UNIFIED_PORTFOLIO_WEIGHTS, { short: 0.30, mid: 0.35, long: 0.35 });
-  assert.equal(res.engines.length, 6);
+  assert.deepEqual(UNIFIED_PORTFOLIO_WEIGHTS, { short: 0.20, mid: 0.40, long: 0.40 });
+  assert.equal(res.engines.length, 7);
   assert.equal(res.consensusTier, 'strong-resonance');
   assert.equal(res.consensusLabel, '多策略强共振');
   assert.equal(res.actionVerdict, '优选低吸');
@@ -223,4 +225,108 @@ test('rankUnifiedDailyPicks deduplicates per horizon, boosts resonance first, an
   assert.equal(ranked.byHorizon.short[0].isResonance, true);
   assert.equal(ranked.byHorizon.short.at(-1).code, '600002');
   assert.equal(ranked.byHorizon.short.at(-1).unified.consensusTier, 'risk-blocked');
+});
+
+test('rankUnifiedDailyPicks supports opt-in maxPerIndustry diversification with overflow backfill and sorts mid by score', () => {
+  const ranked = rankUnifiedDailyPicks({
+    todayDate: '2026-12-31',
+    separateEvidence: true,
+    maxPerIndustry: 1,
+    topPerHorizon: 3,
+    multiHorizonPicks: {
+      mid: [
+        { code: '601128', name: '常熟银行', industry: '银行', rawScore: 1.5, plan: { score: 85, entryReferencePrice: 6.2, holdDays: 15, riskControl: 'lowProtect', downsideRisk: 0.005 } },
+        { code: '601997', name: '贵阳银行', industry: '银行', rawScore: 1.4, plan: { score: 82, entryReferencePrice: 5.9, holdDays: 15, riskControl: 'lowProtect', downsideRisk: 0.001 } },
+        { code: '601900', name: '南方传媒', industry: '出版', rawScore: 1.3, plan: { score: 80, entryReferencePrice: 16.0, holdDays: 15 } }
+      ]
+    }
+  });
+  // First picks best bank + 出版, then backfills remaining slot with 2nd bank so count stays 3
+  assert.deepEqual(ranked.byHorizon.mid.map(r => r.code), ['601128', '601900', '601997']);
+});
+
+test('regression: assess isolates company announcements from industry peers, overnight honors cutoffTime, and rank tolerates null morning', () => {
+  const today = '2026-12-31';
+  const prior = '2026-12-30';
+  const rows = [
+    { title: '09:05资讯', time: Date.parse('2026-12-31T09:05:00+08:00') },
+    { title: '09:15资讯', time: Date.parse('2026-12-31T09:15:00+08:00') }
+  ];
+  assert.equal(overnight(rows, prior, today, Infinity, '09:00').length, 0);
+  assert.deepEqual(overnight(rows, prior, today, Infinity, '09:12').map(r => r.title), ['09:05资讯']);
+
+  const ctx = {
+    close: { up: 30, down: 10, byCode: { '002074': { industry: '电池', change: 1, flow: 1e6 } }, groups: { 电池: { count: 20, median: 1, width: 0.7, flow: 1e8, phase: '转入' } } },
+    news: [{ code: '300001', title: '某电池公司拟减持公告', source: '公司公告', time: Date.parse('2026-12-31T08:00:00+08:00') }]
+  };
+  const peer = assess(ctx, { code: '002074', name: '国轩高科', industry: '电池' });
+  assert.notEqual(peer.status, '负面消息待核');
+  assert.equal(peer.cautious, false);
+
+  const safeRanked = rankUnifiedDailyPicks({
+    todayDate: '2026-12-31',
+    multiHorizonPicks: {
+      mid: [
+        { code: '000001', name: 'A', rawScore: 1.2, plan: { score: 80, entryReferencePrice: 10 } },
+        { code: '000002', name: 'B', rawScore: 1.1, plan: { score: 78, entryReferencePrice: 10 } }
+      ]
+    },
+    morningAssessment: () => null
+  });
+  assert.equal(safeRanked.byHorizon.mid.length, 2);
+
+  // openReach20 bonus propagates to mh.short.plan.score and unifiedScore
+  const gapBars = makeBars(80, 4);
+  const withBonus = evaluateUnifiedStrategy({ code: '000001', bars: gapBars, marketStats: { upRatio: 0.5 } });
+  assert.ok(withBonus.openReach20 >= 4);
+  assert.ok(withBonus.microstructure && Number.isFinite(withBonus.microstructure.healthScore));
+  assert.equal(withBonus.actionCard?.portfolioWeightsText, '20/40/40');
+});
+
+test('evaluateUnifiedStrategy integrates fundamentals as 7th engine with hard-landmine block and ranking support', () => {
+  const { evaluateFundamentals } = require('../lib/fundamental-analysis');
+  const goodFund = evaluateFundamentals({
+    quarterRows: [{
+      REPORT_DATE: '2026-09-30', REPORT_DATE_NAME: '2026三季报', REPORT_YEAR: '2026',
+      EPSJB: 5, BPS: 30, MGJYXJJE: 6, PARENTNETPROFIT: 1e9, PARENTNETPROFITTZ: 22,
+      KCFJCXSYJLR: 9.5e8, KCFJCXSYJLRTZ: 24, TOTALOPERATEREVETZ: 18,
+      ROEKCJQ: 18, ZZCJLL: 12, XSMLL: 45, XSJLL: 22, ZCFZL: 28, LD: 2.8, NCO_NETPROFIT: 1.2
+    }],
+    quote: { peRatio: 16, pbRatio: 2.8, totalMarketCap: 800e8 }
+  });
+  const badFund = evaluateFundamentals({
+    quarterRows: [{ REPORT_DATE_NAME: '2026三季报', BPS: -0.2, ZCFZL: 102, LD: 0.4, ROEJQ: -18, MGJYXJJE: -0.5 }]
+  });
+
+  const uGood = evaluateUnifiedStrategy({
+    code: '600519',
+    cycleMatch: { long: { code: '600519', price: 100, bid: 99 } },
+    fundamental: goodFund
+  });
+  assert.equal(uGood.engines.find(e => e.key === 'fundamental')?.vote, 'bullish');
+  assert.equal(uGood.actionCard.fundamentalGrade, goodFund.grade);
+  assert.equal(uGood.exposureMultiplier, 1);
+
+  const uBad = evaluateUnifiedStrategy({
+    code: '000999',
+    cycleMatch: { long: { code: '000999', price: 5, bid: 4.9 } },
+    fundamental: badFund
+  });
+  assert.equal(uBad.consensusTier, 'risk-blocked');
+  assert.equal(uBad.exposureMultiplier, 0);
+  assert.ok(uBad.hardBlocks.some(b => b.includes('基本盘硬排雷')));
+
+  const ranked = rankUnifiedDailyPicks({
+    todayDate: '2026-12-31',
+    separateEvidence: true,
+    multiHorizonPicks: {
+      long: [
+        { code: '000999', name: '排雷股', rawScore: 1.5, plan: { score: 86, entryReferencePrice: 5, holdDays: 60 } },
+        { code: '600519', name: '优质股', rawScore: 1.2, plan: { score: 78, entryReferencePrice: 100, holdDays: 60 } }
+      ]
+    },
+    fundamentalsByCode: { '600519': goodFund, '000999': badFund }
+  });
+  assert.equal(ranked.byHorizon.long[0].code, '600519');
+  assert.equal(ranked.byHorizon.long[1].unified.consensusTier, 'risk-blocked');
 });

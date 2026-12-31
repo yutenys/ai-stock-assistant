@@ -115,7 +115,7 @@ test('保存成功提示等待磁盘回执，失败时不误报成功',async()=>
   const notices=[];
   let complete;
   const context=harness(['buildPersistedState','enqueueStateSnapshot','saveState'],{
-    STORAGE_KEY:'test-state',labels:[],removedFavoriteEvents:[],activeLabel:'',labelSorts:{},portfolio:[],simulatedTrades:[],
+    STORAGE_KEY:'test-state',labels:[],removedFavoriteEvents:[],activeLabel:'',labelSorts:{},portfolio:[],simulatedTrades:[],importedPushDates:[],
     labelStockSnapshot:value=>value,localStorage:{setItem(){}},addLog(){},notify:(message,type)=>notices.push({message,type}),
     window:{stockApi:{saveUserState:()=>new Promise(resolve=>{complete=resolve;})}}
   });
@@ -135,7 +135,7 @@ test('保存成功提示等待磁盘回执，失败时不误报成功',async()=>
 test('浏览器缓存超限时仍继续保存磁盘文件',async()=>{
   let savedState=null;
   const context=harness(['buildPersistedState','enqueueStateSnapshot','saveState'],{
-    STORAGE_KEY:'test-state',labels:[],removedFavoriteEvents:[],activeLabel:'',labelSorts:{},portfolio:[],simulatedTrades:[],
+    STORAGE_KEY:'test-state',labels:[],removedFavoriteEvents:[],activeLabel:'',labelSorts:{},portfolio:[],simulatedTrades:[],importedPushDates:[],
     labelStockSnapshot:value=>value,localStorage:{setItem(){throw new Error('quota exceeded');}},addLog(){},notify(){},
     window:{stockApi:{saveUserState:async state=>{savedState=state;return {ok:true,file:'state.json'};}}}
   });
@@ -893,28 +893,72 @@ test('multiHorizonCardSummaryHtml 与 multiHorizonDetailHtml 渲染三周期计�
 
 test('unifiedStrategyCardBadgeHtml 与 unifiedStrategyDetailHtml 渲染全策略共识与防XSS',()=>{
   const {evaluateUnifiedStrategy}=require('../lib/unified-strategy-engine');
-  const c=harness(['escapeHtml','yuan','formatNumber','unifiedStrategyCardBadgeHtml','unifiedStrategyDetailHtml']);
+  const {evaluateFundamentals}=require('../lib/fundamental-analysis');
+  const c=harness(['escapeHtml','yuan','formatNumber','microstructureStripHtml','fundamentalStripHtml','fundamentalDeepSectionHtml','unifiedStrategyCardBadgeHtml','unifiedStrategyDetailHtml']);
   assert.equal(c.unifiedStrategyCardBadgeHtml({code:'000001'}),'');
   assert.equal(c.unifiedStrategyDetailHtml({code:'000001'},{analysis:{}}),'');
 
+  const fp=evaluateFundamentals({
+    quarterRows:[{
+      REPORT_DATE:'2026-09-30',REPORT_DATE_NAME:'2026三季报',REPORT_YEAR:'2026',
+      EPSJB:5,BPS:30,MGJYXJJE:6,PARENTNETPROFIT:1e9,PARENTNETPROFITTZ:20,
+      KCFJCXSYJLR:9.5e8,KCFJCXSYJLRTZ:22,TOTALOPERATEREVETZ:16,
+      ROEKCJQ:18,ZZCJLL:12,XSMLL:45,XSJLL:22,ZCFZL:28,LD:2.8,NCO_NETPROFIT:1.2
+    }],
+    quote:{peRatio:16,pbRatio:2.8,totalMarketCap:800e8}
+  });
   const u=evaluateUnifiedStrategy({
     code:'603198',
     name:'迎驾贡酒',
     cycleMatch:{mid:{code:'603198',name:'迎驾贡酒',price:46.6,bid:47.53,weight:9.5,flowVote:1}},
     shortRebound:{matched:true,route:'R2',type:'强趋势回踩修复',state:'condition-pending'},
-    composite:{scores:{波段:{score:70}}}
+    composite:{scores:{波段:{score:70}}},
+    fundamental:fp
   });
   const badge=c.unifiedStrategyCardBadgeHtml({code:'603198',unifiedStrategy:u});
   assert.match(badge,/统一策略：/);
   assert.match(badge,/12Y|引擎/);
+  assert.match(badge,/基本盘/);
 
   const detail=c.unifiedStrategyDetailHtml({code:'603198'},{analysis:{unifiedStrategy:u}});
-  assert.match(detail,/全策略统一研判/);
+  assert.match(detail,/七大引擎共识/);
   assert.match(detail,/12Y三周期融合/);
   assert.match(detail,/ICT\/PA风控/);
-  assert.match(detail,/短30%\/中35%\/长35%/);
+  assert.match(detail,/基本盘诊断/);
+  assert.match(detail,/20\/40\/40/);
+  assert.match(detail,/detail-fundamental-strip/);
 
-  const xssDetail=c.unifiedStrategyDetailHtml({code:'603198'},{analysis:{unifiedStrategy:{...u,consensusLabel:'<img src=x onerror=alert(1)>'}}});
+  const deep=c.fundamentalDeepSectionHtml(fp);
+  assert.match(deep,/fundamental-pillars-grid/);
+  assert.match(deep,/Piotroski F-Score/);
+  assert.match(deep,/知识速查手册/);
+
+  const xssDetail=c.unifiedStrategyDetailHtml({code:'603198'},{analysis:{unifiedStrategy:{...u,hardBlocks:['<img src=x onerror=alert(1)>']}}});
   assert.ok(!xssDetail.includes('<img src=x'));
   assert.match(xssDetail,/&lt;img src=x onerror=alert\(1\)&gt;/);
+
+  const xssFund=c.fundamentalStripHtml({...fp,landmines:{hard:['<script>xss()</script>'],soft:[],hasHard:true}});
+  assert.ok(!xssFund.includes('<script>xss()</script>'));
+  assert.match(xssFund,/&lt;script&gt;xss\(\)&lt;\/script&gt;/);
+});
+
+test('intradayTPanelHtml 渲染实时盯盘做T建议、四格价位卡与防XSS',()=>{
+  const {evaluateIntradayTPlan}=require('../lib/intraday-t-engine');
+  const c=harness(['escapeHtml','intradayTPanelHtml']);
+  assert.equal(c.intradayTPanelHtml({code:'600519'},null,{}),'');
+  const plan=evaluateIntradayTPlan({
+    code:'600519',
+    name:'贵州茅台',
+    quote:{price:100,prevClose:100,high:103,low:98,amount:100000000,volume:10000,upperLimit:110,lowerLimit:90},
+    clockMinute:600
+  });
+  const html=c.intradayTPanelHtml({code:'600519',name:'贵州茅台'},plan,{enabled:true,intervalSec:15,live:true});
+  assert.match(html,/实时盯盘 · 日内做T建议与计划/);
+  assert.match(html,/intraday-t-grid/);
+  assert.match(html,/A 股做T实战知识手册/);
+  assert.match(html,/实时盯盘 15s/);
+
+  const xss=c.intradayTPanelHtml({code:'600519'},{...plan,forbidReason:'<img src=x onerror=alert(1)>'},{enabled:false});
+  assert.ok(!xss.includes('<img src=x'));
+  assert.match(xss,/&lt;img src=x onerror=alert\(1\)&gt;/);
 });

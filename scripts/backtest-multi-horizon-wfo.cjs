@@ -94,9 +94,75 @@ function simulateHorizon(panel, selectFnOrByIdx, profile, {
   let limitSubmitted = 0;
   let limitFilled = 0;
 
+  let pending = null;
   for (let pIdx = startIdx; pIdx < panel.length; pIdx++) {
     const day = panel[pIdx];
     const d = day.date;
+
+    // Execute prior-close orders before today's exits; never borrow future sale proceeds.
+    if (pending) {
+      let reservedCash = cash;
+      for (const pick of pending.picks) {
+        if (positions.length >= maxPositions) break;
+        const st = pick.st;
+        const iNext = st.dateIdx.get(d);
+        if (iNext === undefined || iNext <= pick.i) continue;
+        const bPrev = st.bars[pick.i];
+        const bNext = st.bars[iNext];
+        if (!(bNext[5] > 0)) continue;
+        const upperLim = bPrev[2] * (1 + st.lim - 0.005);
+        const lowerLim = bPrev[2] * (1 - st.lim + 0.005);
+        if (bNext[1] >= upperLim) continue;
+        if (entryMode === 'dip-limit' && bNext[1] <= lowerLim) continue;
+
+        const budgetBase = entryMode === 'dip-limit' ? reservedCash : cash;
+        const budget = Math.min(budgetBase * 0.995, pending.targetPerSlot);
+        if (entryMode === 'dip-limit') {
+          limitSubmitted++;
+          reservedCash -= Math.min(reservedCash, pending.targetPerSlot);
+        }
+
+        let fillBuy = null;
+        if (entryMode === 'dip-limit') {
+          const disc = pick.limitDiscount ?? profile.limitDiscount ?? 0.985;
+          const bid = Math.floor(bPrev[2] * disc * 100 + 0.0001) / 100;
+          const openWithSlip = bNext[1] * (1 + slip);
+          if (openWithSlip <= bid) fillBuy = Math.min(bPrev[2] * (1 + st.lim), openWithSlip);
+          else if (bNext[4] * (1 + slip) < bid - 0.005) fillBuy = bid;
+          else continue;
+          limitFilled++;
+        } else {
+          fillBuy = Math.min(bPrev[2] * (1 + st.lim), bNext[1] * (1 + slip));
+        }
+
+        const lot = st.lot;
+        const qty = Math.floor(budget / (fillBuy * (1 + 0.0003)) / lot) * lot;
+        if (qty < lot) continue;
+        const gross = fillBuy * qty;
+        const total = gross + calcFees(gross, 'buy');
+        if (total > cash) continue;
+        cash -= total;
+        const stopPct = pick.stopPct ?? profile.stopLossPct;
+        positions.push({
+          st,
+          entryDate: d,
+          buyPrice: fillBuy,
+          activeStopPrice: fillBuy * (1 - stopPct),
+          qty,
+          costTotal: total,
+          initialCostTotal: total,
+          realizedPartialPnl: 0,
+          partialDone: false,
+          beArmed: false,
+          holdCount: 0,
+          maxHold: pick.holdDays ?? profile.holdDays,
+          stopPct,
+          tpPct: pick.tpPct ?? profile.limitTakeProfitPct,
+          partialTpPct: pick.partialTpPct ?? profile.partialTakeProfitPct ?? null
+        });
+      }
+      pending = null;
+    }
 
     // 1. Exits (T+1 sell lock, conservative stop-first)
     for (let k = positions.length - 1; k >= 0; k--) {
@@ -180,9 +246,8 @@ function simulateHorizon(panel, selectFnOrByIdx, profile, {
     }
 
     // 2. Signals at day d close -> execute at day d+1
-    const nextDay = panel[pIdx + 1];
     const openSlots = maxPositions - positions.length;
-    if (nextDay && openSlots > 0 && day.regime.allowNewEntry) {
+    if (openSlots > 0 && day.regime.allowNewEntry) {
       const heldCodes = new Set(positions.map(p => p.st.code));
       const selectFn = typeof selectFnOrByIdx === 'function' ? selectFnOrByIdx : selectFnOrByIdx[pIdx];
       const picks = selectFn ? selectFn(day, openSlots, heldCodes) : [];
@@ -192,67 +257,7 @@ function simulateHorizon(panel, selectFnOrByIdx, profile, {
         return s + (bi !== undefined ? p.st.bars[bi][2] : p.buyPrice) * p.qty;
       }, 0);
       const targetPerSlot = (equityNow * scale) / maxPositions;
-      let reservedCash = cash;
-
-      for (const pick of picks) {
-        if (positions.length >= maxPositions) break;
-        const st = pick.st;
-        const iNext = st.dateIdx.get(nextDay.date);
-        if (iNext === undefined || iNext <= pick.i) continue;
-        const bPrev = st.bars[pick.i];
-        const bNext = st.bars[iNext];
-        if (!(bNext[5] > 0)) continue;
-        const upperLim = bPrev[2] * (1 + st.lim - 0.005);
-        const lowerLim = bPrev[2] * (1 - st.lim + 0.005);
-        if (bNext[1] >= upperLim) continue;
-        if (entryMode === 'dip-limit' && bNext[1] <= lowerLim) continue;
-
-        const budgetBase = entryMode === 'dip-limit' ? reservedCash : cash;
-        const budget = Math.min(budgetBase * 0.995, targetPerSlot);
-        if (entryMode === 'dip-limit') {
-          limitSubmitted++;
-          reservedCash -= Math.min(reservedCash, targetPerSlot);
-        }
-
-        let fillBuy = null;
-        if (entryMode === 'dip-limit') {
-          const disc = pick.limitDiscount ?? profile.limitDiscount ?? 0.985;
-          const bid = Math.floor(bPrev[2] * disc * 100 + 0.0001) / 100;
-          const openWithSlip = bNext[1] * (1 + slip);
-          if (openWithSlip <= bid) fillBuy = Math.min(bPrev[2] * (1 + st.lim), openWithSlip);
-          else if (bNext[4] * (1 + slip) < bid - 0.005) fillBuy = bid * (1 + slip);
-          else continue;
-          limitFilled++;
-        } else {
-          fillBuy = Math.min(bPrev[2] * (1 + st.lim), bNext[1] * (1 + slip));
-        }
-
-        const lot = st.lot;
-        const qty = Math.floor(budget / (fillBuy * (1 + 0.0003)) / lot) * lot;
-        if (qty < lot) continue;
-        const gross = fillBuy * qty;
-        const total = gross + calcFees(gross, 'buy');
-        if (total > cash) continue;
-        cash -= total;
-        const stopPct = pick.stopPct ?? profile.stopLossPct;
-        positions.push({
-          st,
-          entryDate: nextDay.date,
-          buyPrice: fillBuy,
-          activeStopPrice: fillBuy * (1 - stopPct),
-          qty,
-          costTotal: total,
-          initialCostTotal: total,
-          realizedPartialPnl: 0,
-          partialDone: false,
-          beArmed: false,
-          holdCount: 0,
-          maxHold: pick.holdDays ?? profile.holdDays,
-          stopPct,
-          tpPct: pick.tpPct ?? profile.limitTakeProfitPct,
-          partialTpPct: pick.partialTpPct ?? profile.partialTakeProfitPct ?? null
-        });
-      }
+      pending = { picks, targetPerSlot, regimeKey: day.regime.key, lowRiskMode: day.lowRiskMode };
     }
 
     // 3. Mark-to-market

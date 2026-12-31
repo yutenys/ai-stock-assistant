@@ -2,7 +2,7 @@
 'use strict';
 
 /**
- * 每日 09:00 盘前统一策略推股（整合 12年三周期融合 + 全市场 WFO 统一三周期 + 自动按日期收藏）。
+ * 每日 09:12 盘前统一策略推股（整合 12年三周期融合 + 全市场 WFO 统一三周期 + 自动按日期收藏）。
  *
  * 参数：
  *   --force            忽略非交易日拦截，强制执行一次
@@ -15,7 +15,9 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { clock, isTradingDay } = require('../lib/trade-time');
+const { clock, isTradingDay, getHolidayInfo } = require('../lib/trade-time');
+const { loadCachedChinaHolidays, refreshChinaHolidays } = require('../lib/china-holidays');
+const { atomicWriteJson } = require('../lib/persistence');
 const { dueSessions } = require('../lib/cycle-update');
 const { previousDay, morningContext, assess } = require('../lib/morning-context');
 const {
@@ -39,6 +41,7 @@ const {
   buildUnifiedHorizonPlan,
   rankUnifiedDailyPicks
 } = require('../lib/unified-strategy-engine');
+const { fetchFundamentalsBatch } = require('../lib/fundamental-fetcher');
 const {
   buildDailyFavoriteStocks,
   queueDailyPicks,
@@ -46,6 +49,7 @@ const {
 } = require('../lib/daily-push-favorites');
 
 const ROOT = path.resolve(__dirname, '..');
+const PUSH_ROOT=require('../lib/push-data-root').pushDataRoot();
 
 function appendPushLog(record) {
   const dir = path.join(ROOT, 'logs');
@@ -55,6 +59,22 @@ function appendPushLog(record) {
   return file;
 }
 
+function loadStaticIndustryMap() {
+  const map = new Map();
+  const dirFile = path.join(ROOT, 'cache', 'stock-directory.json');
+  if (!fs.existsSync(dirFile)) return map;
+  try {
+    const sd = JSON.parse(fs.readFileSync(dirFile, 'utf8'));
+    const list = Array.isArray(sd) ? sd : (sd.data?.stocks || sd.stocks || sd.data || []);
+    for (const row of list) {
+      const code = String(row?.code || '').slice(-6);
+      const ind = String(row?.industry || '').trim();
+      if (code && ind && ind !== '-') map.set(code, ind);
+    }
+  } catch {}
+  return map;
+}
+
 function loadMultiHorizonLatestTopPicks(prior, topN = 3) {
   const qfqDir = path.join(ROOT, 'data', 'research-qfq-2y');
   const metaPath = path.join(qfqDir, 'meta.json');
@@ -62,6 +82,7 @@ function loadMultiHorizonLatestTopPicks(prior, topN = 3) {
     return { date: '', regimeLabel: '', picks: { short: [], mid: [], long: [] } };
   }
   const meta = JSON.parse(fs.readFileSync(metaPath, 'utf8'));
+  const industryMap = loadStaticIndustryMap();
   const files = fs.readdirSync(qfqDir).filter(f => /^\d{2}\.json$/.test(f));
 
   // First pass: find latest trading date in research-qfq-2y
@@ -78,7 +99,7 @@ function loadMultiHorizonLatestTopPicks(prior, topN = 3) {
       if (bars.length<80) continue;
       const d = bars[bars.length - 1][0];
       if (d > latestDate) latestDate = d;
-      stocks.push({ code, name: m.name || code, lim: boardLimitPct(code), bars });
+      stocks.push({ code, name: m.name || code, industry: industryMap.get(String(code).slice(-6)) || '', lim: boardLimitPct(code), bars });
     }
   }
   if (!latestDate) {
@@ -93,9 +114,9 @@ function scoreClose(stocks,latestDate,topN) {
   const active = [];
   for (const st of stocks) {
     const i = st.i ?? st.bars.length - 1;
-    if (st.bars[i][0] !== latestDate || i < 61) continue;
+    if (i < 61 || i >= st.bars.length || st.bars[i][0] !== latestDate) continue;
     const b = st.bars[i], bp = st.bars[i - 1];
-    if (!(b[5] > 0 && bp[5] > 0 && bp[2] > 0)) continue;
+    if (!(b[2] > 0 && b[5] > 0 && bp[5] > 0 && bp[2] > 0)) continue;
     const r1 = b[2] / bp[2] - 1;
     tot++;
     if (r1 > 0) up++;
@@ -113,50 +134,59 @@ function scoreClose(stocks,latestDate,topN) {
     limitDownRatio: tot > 0 ? ld / tot : 0,
     avgRet: tot > 0 ? retSum / tot : 0
   });
-  const lowRiskMode = ['crash-halt', 'panic-recovery', 'weak-rotation'].includes(regime.key) ||
-    (regime.key === 'neutral-reversion' && retSum < 0);
 
   const buckets = { short: [], mid: [], long: [] };
+  const allMidVolCV = [];
   for (const { st, i } of active) {
     const f = extractMultiHorizonFeatures(st.bars, i, { code: st.code });
     if (!f) continue;
+    allMidVolCV.push(Number.isFinite(f.volCV20) ? f.volCV20 : 0);
     f.openReach20 = computeOpenReach20(st.bars, i);
     for (const key of ['short', 'mid', 'long']) {
-      const sc = scoreUnifiedHorizonCandidate(f, key, regime);
+      // For mid batch ranking, defer volCV20 scoring to cross-sectional Z_volCV20 (-0.20 * clip(z, -3, 3))
+      // Proven WFO10 +56.9% (DD 13.2%, Sh 1.78) & WFO20 +50.3% (DD 14.4%, Sh 1.61) on 5,079 A-shares
+      const sc = scoreUnifiedHorizonCandidate(f, key, regime, key === 'mid' ? { useVolCV: false } : {});
       if (!sc.eligible) continue;
-    const returns = [];
-    for (let k = Math.max(1, i - 20); k <= i; k += 1) {
-      const prev = st.bars[k - 1]?.[2];
-      const close = st.bars[k]?.[2];
-      if (prev > 0 && close > 0) returns.push(close / prev - 1);
-    }
-    const downsideRisk = returns.reduce((sum, value) => sum + Math.min(0, value) ** 2, 0);
       buckets[key].push({ st, f, sc });
-    buckets[key].at(-1).downsideRisk = downsideRisk;
     }
   }
 
+  // Apply strictly causal day-i cross-sectional Z_volCV20 standardization to mid batch (fallback raw volCV20 on small sample)
+  if (allMidVolCV.length >= 20 && buckets.mid.length > 0) {
+    const mu = allMidVolCV.reduce((s, v) => s + v, 0) / allMidVolCV.length;
+    const varSum = allMidVolCV.reduce((s, v) => s + (v - mu) ** 2, 0);
+    const sd = Math.sqrt(Math.max(1e-12, varSum / Math.max(1, allMidVolCV.length - 1)));
+    for (const entry of buckets.mid) {
+      const val = Number.isFinite(entry.f.volCV20) ? entry.f.volCV20 : mu;
+      const z = Math.max(-3, Math.min(3, (val - mu) / sd));
+      entry.zVolCV20 = Number(z.toFixed(4));
+      entry.sc = { ...entry.sc, score: entry.sc.score - 0.20 * z };
+    }
+  } else if (buckets.mid.length > 0) {
+    for (const entry of buckets.mid) {
+      const val = Number.isFinite(entry.f.volCV20) ? Math.min(3, Math.max(0, entry.f.volCV20)) : 0;
+      entry.sc = { ...entry.sc, score: entry.sc.score - 0.25 * val };
+    }
+  }
+
+  // 2026-12-31 Wave4B WFO实证: 统一三周期组合 (20/40/40 + DDOnly) FULL10 +96.9% / 2Y20 +69.1% / WFO10 +60.6% / WFO20 +54.2%
   const picks = { short: [], mid: [], long: [] };
   for (const key of ['short', 'mid', 'long']) {
-    buckets[key].sort((a, b) => {
-      if (key === 'mid' && lowRiskMode && a.downsideRisk !== b.downsideRisk) {
-        return a.downsideRisk - b.downsideRisk;
-      }
-      return b.sc.score - a.sc.score;
-    });
-    picks[key] = buckets[key].slice(0, topN).map(({ st, f, sc }) => ({
+    buckets[key].sort((a, b) => b.sc.score - a.sc.score);
+    picks[key] = buckets[key].slice(0, topN).map(({ st, f, sc, zVolCV20 }) => ({
       code: st.code,
       name: st.name,
+      industry: st.industry || '',
       rawScore: sc.score,
       plan: {
         ...buildUnifiedHorizonPlan(f, key, regime, sc, { equity: 100000 }),
-        riskControl: key === 'mid' && lowRiskMode ? 'lowProtect' : null,
-        downsideRisk: buckets[key].find(row => row.st.code === st.code)?.downsideRisk ?? null
+        swingHigh60: f.swingHigh60 ?? null,
+        zVolCV20: zVolCV20 ?? null
       }
     }));
   }
 
-  return { date: latestDate, regimeLabel: regime.label, lowRiskMode, picks,
+  return { date: latestDate, regimeLabel: regime.label, picks,
     marketStats:tot ? {upRatio:up/tot,limitUpRatio:lu/tot,limitDownRatio:ld/tot,avgRet:retSum/tot} : null };
 }
 
@@ -170,14 +200,25 @@ async function main() {
 
   const now = clock();
   const todayDate = now.date;
-  const trading = isTradingDay(todayDate);
-  if (!force && trading !== true) {
-    appendPushLog({ status: 'skipped', reason: `非交易日或日历待更新 (${todayDate}, trading=${trading})` });
-    console.log(`Skipped morning push: ${todayDate} is not a trading day (trading=${trading}).`);
+  const config = loadPushConfig(ROOT);
+  loadCachedChinaHolidays(ROOT);
+  let trading = isTradingDay(todayDate);
+  if (trading === null) {
+    await refreshChinaHolidays(ROOT, { years: [Number(todayDate.slice(0, 4))], timeoutMs: 5000 }).catch(() => {});
+    trading = isTradingDay(todayDate);
+  }
+  if (!force && config.weekdaysOnly !== false && trading !== true) {
+    const info = getHolidayInfo(todayDate);
+    const reason = info.isHoliday
+      ? `法定节假日休市（${todayDate} ${info.holidayName}）`
+      : info.isWeekend
+        ? `周末休市（${todayDate}）`
+        : `非交易日或交易日历待更新（${todayDate}, trading=${trading}）`;
+    appendPushLog({ status: 'skipped', reason, holidayName: info.holidayName || '' });
+    console.log(`Skipped morning push: ${reason}.`);
     return;
   }
 
-  const config = loadPushConfig(ROOT);
   if (!dryRun && !noPush && !config.enabled) {
     appendPushLog({ status: 'skipped', reason: 'push-config enabled=false' });
     console.log('Skipped morning push: disabled in data/push-config.json');
@@ -225,11 +266,35 @@ async function main() {
     mh.picks={};
   }
   const candidates=[...Object.values(cycleSession),...Object.values(mh.picks)].flat();
-  const context=await morningContext(ROOT,todayDate,prior,[...new Set(candidates.map(r=>r.code))]);
+  const uniqueCodes = [...new Set(candidates.map(r=>String(r.code || '').slice(-6)).filter(c=>/^\d{6}$/.test(c)))];
+  const context=await morningContext(ROOT,todayDate,prior,uniqueCodes,config.scheduleTime);
   if (!signalDate) context.summary.push('昨日三周期信号未更新，不沿用旧名单');
   if (!mh.date) context.summary.push('昨日量价库未更新，不沿用旧候选');
   if (context.errors.length && !dryRun) appendPushLog({status:'warn',stage:'morning-news',errors:context.errors});
-  const unifiedPicks = rankUnifiedDailyPicks({
+  const candidateMetaMap = new Map();
+  for (const r of candidates) {
+    const c = String(r?.code || '').slice(-6);
+    if (!/^\d{6}$/.test(c)) continue;
+    const prev = candidateMetaMap.get(c) || { code: c, name: '', industry: '', price: null };
+    if (!prev.name && r.name) prev.name = r.name;
+    if (!prev.industry && r.industry) prev.industry = r.industry;
+    if (prev.price === null && Number.isFinite(Number(r.price))) prev.price = Number(r.price);
+    candidateMetaMap.set(c, prev);
+  }
+  let fundamentalsByCode = {};
+  try {
+    fundamentalsByCode = await fetchFundamentalsBatch(ROOT, [...candidateMetaMap.values()], {
+      concurrency: 4,
+      timeoutMs: 4500,
+      maxTotalMs: 25000
+    });
+    const okCount = Object.values(fundamentalsByCode).filter(v => v?.available).length;
+    context.summary.push(`基本盘核验：${okCount}/${uniqueCodes.length} 只已加载最新财报与估值`);
+  } catch (err) {
+    if (!dryRun) appendPushLog({ status: 'warn', stage: 'fundamentals', error: err.message || String(err) });
+    context.summary.push('基本盘核验：接口暂不可用，按技术/资金口径降级运行');
+  }
+  let unifiedPicks = rankUnifiedDailyPicks({
     todayDate,
     signalDate,
     cycleSession,
@@ -237,19 +302,12 @@ async function main() {
     multiHorizonDate: mh.date,
     regimeLabel: mh.regimeLabel,
     marketStats:mh.marketStats,
+    fundamentalsByCode,
     morningAssessment:item=>assess(context,item),
     separateEvidence:true,
     topPerHorizon: 4
   });
   unifiedPicks.brief=context.summary;
-  if (!dryRun) {
-    const folder=path.join(ROOT,'cache','morning');
-    fs.mkdirSync(folder,{recursive:true});
-    const file=path.join(folder,todayDate+'.json');
-    const tmp=file+'.'+process.pid+'.tmp';
-    fs.writeFileSync(tmp,JSON.stringify({todayDate,prior,context,byHorizon:unifiedPicks.byHorizon}));
-    fs.renameSync(tmp,file);
-  }
 
   let favResult = null;
   let favoriteSaveSummary = '';
@@ -263,28 +321,41 @@ async function main() {
     favoriteSaveSummary = `【预览不落盘】${preview.groups.map(g => `${g.name}(${g.stocks.length}只)`).join(' / ') || '无'}`;
   } else if (!skipFavorites && config.autoSaveFavorites !== false) {
     try {
-      favResult = await queueDailyPicks(ROOT, {
+      favResult = await queueDailyPicks(PUSH_ROOT, {
         todayDate,
         signalDate,
         multiHorizonDate: mh.date,
+        scheduleTime: config.scheduleTime,
+        regimeLabel:mh.regimeLabel,context,
         unifiedDailyPicks: unifiedPicks
       });
-      favoriteSaveSummary = formatFavoriteSaveSummary(favResult) + (favResult.saved ? `（已存入同步收件箱，${favResult.addedCount}只；运行中30秒内导入）` : '（已存档，不重复导入）');
-      console.log(`Favorites sync: saved=${favResult.saved}, added=${favResult.addedCount}, skipped=${favResult.skippedCount}, labels=${formatFavoriteSaveSummary(favResult)}, revision=${favResult.revision}`);
+      if(!favResult.payload) throw Error('Frozen favorites lack original push payload; refusing a different message');
+      unifiedPicks=favResult.payload.unifiedDailyPicks;
+      signalDate=favResult.payload.signalDate;
+      mh.date=favResult.payload.multiHorizonDate;
+      const dupNote = favResult.saved
+        ? `（已存入同步收件箱，${favResult.addedCount}只；运行中30秒内导入）`
+        : (favResult.queued ? '（已存档，不重复导入）' : '');
+      favoriteSaveSummary = formatFavoriteSaveSummary(favResult) + dupNote;
+      console.log(`Favorites sync: saved=${favResult.saved}, queued=${favResult.queued}, added=${favResult.addedCount}, skipped=${favResult.skippedCount}, labels=${formatFavoriteSaveSummary(favResult)}`);
     } catch (err) {
       favoriteSaveSummary = `自动收藏失败：${err.message}`;
       appendPushLog({ status: 'warn', stage: 'favorites-save', todayDate, error: err.message || String(err) });
       console.warn(`Favorites sync WARNING: ${err.message || err}`);
+      throw err;
     }
   }
 
+  if(!dryRun) await atomicWriteJson(path.join(PUSH_ROOT,'cache','morning',todayDate+'.json'),
+    {todayDate,prior,context:favResult?.payload?.context || context,byHorizon:unifiedPicks.byHorizon},{compact:true});
   const message = formatDailyPicksMarkdown({
     todayDate,
+    scheduleTime: favResult?.payload?.scheduleTime || config.scheduleTime,
     signalDate,
     cycleSession,
     multiHorizonPicks: mh.picks,
     multiHorizonDate: mh.date,
-    regimeLabel: mh.regimeLabel,
+    regimeLabel: favResult?.payload?.regimeLabel ?? mh.regimeLabel,
     unifiedPicks,
     favoriteSaveSummary
   });
