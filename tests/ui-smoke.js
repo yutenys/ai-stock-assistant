@@ -25,7 +25,76 @@ app.whenReady().then(async () => {
   const reportBrowserRequests = [];
   let savedUserState = null;
   let researchAccount = null;
+  let pushSaveCalls = 0;
+  let pushTestCalls = 0;
+  let mockPushConfig = {
+    enabled: true,
+    provider: 'serverchan-turbo',
+    sendKey: 'SCT123456MockTestKeyAbCd',
+    sendKeys: [{ id: 'default', name: '默认微信推送', sendKey: 'SCT123456MockTestKeyAbCd', enabled: true, provider: 'serverchan-turbo' }],
+    activeSendKeys: [{ id: 'default', name: '默认微信推送', sendKey: 'SCT123456MockTestKeyAbCd', enabled: true, provider: 'serverchan-turbo' }],
+    scheduleTime: '09:00',
+    weekdaysOnly: true,
+    autoSaveFavorites: true
+  };
   ipcMain.handle('append-operation-log', async () => true);
+  ipcMain.handle('get-push-config', async () => ({ ok: true, config: mockPushConfig }));
+  ipcMain.handle('save-push-config', async (_event, payload = {}) => {
+    pushSaveCalls += 1;
+    const keys = (payload.sendKeys || []).map((k, idx) => ({
+      id: k.id || `k-${idx}`,
+      name: k.name || `通道${idx + 1}`,
+      sendKey: String(k.sendKey || '').trim(),
+      enabled: k.enabled !== false,
+      provider: String(k.sendKey || '').startsWith('scx-') ? 'serverchan-max' : 'serverchan-turbo'
+    }));
+    const active = keys.filter(k => k.enabled);
+    mockPushConfig = {
+      enabled: payload.enabled !== false,
+      provider: active[0]?.provider || 'serverchan-turbo',
+      sendKey: active[0]?.sendKey || keys[0]?.sendKey || '',
+      sendKeys: keys,
+      activeSendKeys: active,
+      scheduleTime: payload.scheduleTime || '09:00',
+      weekdaysOnly: payload.weekdaysOnly !== false,
+      autoSaveFavorites: payload.autoSaveFavorites !== false
+    };
+    return { ok: true, config: mockPushConfig };
+  });
+  ipcMain.handle('test-push-sendkey', async (_event, req = {}) => {
+    pushTestCalls += 1;
+    return { ok: true, statusCode: 200, error: null, keyMasked: String(req.sendKey || '').slice(0, 6) + '***', url: 'https://sct.ftqq.com/readpush?id=12345&readkey=abcde' };
+  });
+  ipcMain.handle('list-push-history', async () => ({
+    ok: true,
+    records: [
+      {
+        id: 'ph-1',
+        at: '2026-12-30T01:00:00.000Z',
+        status: 'sent',
+        source: 'morning-push',
+        title: '【每日统一推股】2026-12-30 盘前策略',
+        short: '共振:1 | 短:4 中:4 长:4',
+        desp: '### 核心共振标的\n- `605499` **东鹏饮料** ｜ 限价 **¥114.35**',
+        todayDate: '2026-12-30',
+        favoritesSummary: '20261230推送(4只)',
+        channels: [{ name: '主微信', keyMasked: 'SCT123...AbCd', ok: true, url: 'https://sct.ftqq.com/readpush?id=12345&readkey=abcde' }],
+        url: 'https://sct.ftqq.com/readpush?id=12345&readkey=abcde'
+      },
+      {
+        id: 'ph-2',
+        at: '2026-12-29T01:00:00.000Z',
+        status: 'failed',
+        source: 'test-push',
+        title: '【测试推送】失败样例',
+        short: 'HTTP 400',
+        desp: '测试失败说明',
+        channels: [{ name: '备用', keyMasked: 'scx-99...1234', ok: false, error: 'HTTP 400' }],
+        url: null,
+        error: 'HTTP 400'
+      }
+    ]
+  }));
   ipcMain.handle('load-user-state', async () => ({value:savedUserState,recoveredFromBackup:false}));
   ipcMain.handle('save-user-state', async (_event, state) => { savedUserState = state; return {ok:true}; });
   ipcMain.handle('load-research-account', async () => ({value:researchAccount,recoveredFromBackup:false}));
@@ -253,9 +322,22 @@ app.whenReady().then(async () => {
     source: `测试${request.period}行情#${++chartRequestCount}`,
     errors: []
   }));
+  ipcMain.handle('read-opening-study',()=>null);
+  ipcMain.handle('read-notice-study',()=>null);
+  let morningFixture=null;
+  ipcMain.handle('read-cycle-signals',()=>({today:'2026-08-14',live:true,morning:morningFixture,models:{1:'shallow'},sessions:{
+    '2026-08-13':{1:[{model:'shallow',flowVote:1,code:'600172',name:'黄河旋风',industry:'非金属材料',stockFlow:12340000,flowSource:'东方财富',sectorFlow:125000000,price:7,bid:6.93,ranked:true,reach:3,horizon:1,weight:20}],
+      20:[{code:'603151',name:'邦基科技',price:15,horizon:20,weight:10,relative:2,distance:1}],
+      60:[{code:'603567',name:'珍宝岛',price:11.08,changePct:-.72,horizon:60,weight:10,relative:3,distance:2},
+        {code:'600200',name:'北方稀土股份',price:15,changePct:1.25,horizon:60,weight:10,relative:1,distance:4}]},
+    '2026-08-12':{1:[],20:[],60:[]}
+  }}));
+  ipcMain.handle('review-intraday-watch', (_event,rows)=>rows.map(q=>({...q,label:'涨停跟踪'})));
   ipcMain.handle('fetch-market-overview', async () => {
     marketRequestCount += 1;
     return {
+    intradayWatch:[{code:'600012',name:'跟踪样本',price:12,changePct:10,snapshotVolumeRatio:3,
+      quoteObservedAt:new Date().toISOString(),tradeDate:'2026-08-14'}],
     indices: [
       { code: '000001', name: '上证指数', price: 3936.83, changePct: 0.07 },
       { code: '399001', name: '深证成指', price: 14359.57, changePct: 0.70 },
@@ -392,7 +474,7 @@ app.whenReady().then(async () => {
       if (!button.disabled) break;
     }
     const quoteSourceAfter = document.querySelector('[data-quote-source-for="603567"]')?.innerText || '';
-    const marketAfter = document.querySelector('[data-history-for="603567"] .market-context')?.innerText || '';
+    const marketAfter = document.querySelector('[data-history-for="603567"] .market-context')?.textContent || '';
     return {
       exists:Boolean(button), busyImmediately, disabled:button.disabled, text:button.textContent,
       quoteSourceBefore, quoteSourceAfter, marketBefore, marketAfter,
@@ -457,6 +539,7 @@ app.whenReady().then(async () => {
       refresh: { exists:Boolean(refreshButton), text:refreshButton?.textContent, disabled:refreshButton?.disabled, metaBeforeRefresh, metaAfterRefresh }
     };
   })()`);
+  await win.webContents.executeJavaScript(`document.querySelectorAll('#detailPanel .cycle-fold').forEach(d=>d.open=true)`);
   const detailState = await win.webContents.executeJavaScript(`({
     text: document.getElementById('detailPanel').innerText,
     labelText: document.getElementById('labelStocks').innerText,
@@ -469,17 +552,18 @@ app.whenReady().then(async () => {
       height:node.getBoundingClientRect().height
     }))
   })`);
-  const marketBatchLabelState = await win.webContents.executeJavaScript(`(() => {
+  const marketBatchLabelState = await win.webContents.executeJavaScript(`(async () => {
     const changeState = selector => [...document.querySelectorAll(selector)].map(node => ({ text:node.textContent.trim(), color:getComputedStyle(node).color }));
-    const stablePanel = document.getElementById('marketStablePanel');
-    const watchPanel = document.getElementById('marketWatchPanel');
-    const momentumPanel = document.getElementById('marketMomentumPanel');
-    const shortReboundPanel = document.getElementById('marketShortReboundPanel');
-    const initialTrack = !stablePanel.classList.contains('hidden') && momentumPanel.classList.contains('hidden');
-    document.getElementById('marketMomentumTab').click();
-    const momentumTrack = stablePanel.classList.contains('hidden') && !momentumPanel.classList.contains('hidden')
-      && document.getElementById('marketMomentumTab').getAttribute('aria-selected') === 'true';
-    document.getElementById('addMarketMomentumRecommendations').click();
+    const tab=h=>document.querySelector('[data-cycle="'+h+'"]');
+    const initialTrack=tab(1).getAttribute('aria-selected')==='true' && document.querySelectorAll('[data-cycle]').length===3;
+    const shortText=document.getElementById('cycleRows').innerText;
+    const pulse=document.getElementById('cycleLivePulseBar');
+    const selected=document.getElementById('cycleDate').selectedOptions[0];
+    if(selected.value!=='2026-08-14'||!selected.text.includes('实时')) throw new Error('Missing current trading day');
+    const watchShown=pulse && !pulse.classList.contains('hidden') && pulse.innerText.includes('跟踪样本') && !shortText.includes('跟踪样本');
+    tab(20).click();
+    const watchSeparate=watchShown && pulse.classList.contains('hidden');
+    document.getElementById('addMarketRecommendations').click();
     const momentumChoices = [...document.querySelectorAll('[data-market-stock-choice]')];
     const momentumModal = {
       count:momentumChoices.length,
@@ -487,50 +571,29 @@ app.whenReady().then(async () => {
       title:document.getElementById('marketRecommendationListTitle').innerText
     };
     document.getElementById('newMarketLabelName').value = '强势追踪收藏';
-    document.getElementById('saveMarketRecommendations').click();
+    await saveMarketRecommendations();
     const momentumSavedCodes = (JSON.parse(localStorage.getItem('ai-stock-assistant-state-v1') || '{}').labels || [])
       .find(label => label.name === '强势追踪收藏')?.stocks?.map(stock => stock.code) || [];
-    document.getElementById('marketShortReboundTab').click();
-    const shortReboundTrack = stablePanel.classList.contains('hidden') && !shortReboundPanel.classList.contains('hidden')
-      && document.getElementById('marketShortReboundTab').getAttribute('aria-selected') === 'true';
-    const shortReboundText = shortReboundPanel.innerText;
-    document.getElementById('marketWatchTab').click();
-    const watchRestored = stablePanel.classList.contains('hidden') && !watchPanel.classList.contains('hidden')
-      && momentumPanel.classList.contains('hidden');
-    const marketChanges = changeState('#marketWatchRecommendations .market-current-change');
-    document.getElementById('addMarketWatchRecommendations').click();
+    tab(60).click();
+    const marketChanges = changeState('#cycleRows .cycle-row b:last-child.up,#cycleRows .cycle-row b:last-child.down');
+    document.getElementById('addMarketRecommendations').click();
     const stockChoices = [...document.querySelectorAll('[data-market-stock-choice]')];
     const firstChoiceText = stockChoices[0]?.closest('.market-stock-choice')?.innerText || '';
     const labelsAboveStocks = Boolean(document.getElementById('marketLabelChoices').compareDocumentPosition(document.getElementById('marketStockChoices')) & Node.DOCUMENT_POSITION_FOLLOWING);
     const recommendationTitle = document.getElementById('marketRecommendationListTitle').innerText;
-    const groupNames = [...document.querySelectorAll('#marketStockChoices [data-market-industry-group]')].map(group => group.dataset.marketIndustryGroup);
-    const groupOrders = [...document.querySelectorAll('#marketStockChoices [data-market-industry-group]')].map(group => [...group.querySelectorAll('[data-market-stock-choice]')].map(choice => choice.dataset.marketStockChoice));
-    const hasIndividualIndustryTag = Boolean(document.querySelector('#marketStockChoices .market-industry-tag'));
-    const firstPrice = document.querySelector('#marketStockChoices .market-current-price');
-    const firstHead = document.querySelector('#marketStockChoices .market-stock-head');
-    const firstPriceText = firstPrice?.textContent || '';
-    const choiceChanges = changeState('#marketStockChoices .market-current-change');
-    const firstHeadLayout = firstHead ? { flexWrap:getComputedStyle(firstHead).flexWrap, whiteSpace:getComputedStyle(firstHead).whiteSpace, alignItems:getComputedStyle(firstHead).alignItems, headCenter:firstHead.getBoundingClientRect().top + firstHead.getBoundingClientRect().height / 2, priceCenter:firstPrice.getBoundingClientRect().top + firstPrice.getBoundingClientRect().height / 2 } : {};
-    const stockHeads = [...document.querySelectorAll('#marketStockChoices .market-stock-head')];
-    const allHeadsFit = stockHeads.every(head => head.scrollWidth <= head.clientWidth + 1);
-    const mainChangesWithinCards = [...document.querySelectorAll('#marketWatchRecommendations .market-current-change')].every(node => node.getBoundingClientRect().right <= node.closest('.market-recommendation').getBoundingClientRect().right - 8);
-    const longName = [...document.querySelectorAll('#marketStockChoices .market-stock-name')].find(node => node.textContent === '北方稀土股份');
-    const longNameFullyVisible = Boolean(longName) && longName.scrollWidth <= longName.clientWidth + 1 && getComputedStyle(longName).textOverflow !== 'ellipsis';
+    const fits = [...document.querySelectorAll('.cycle-row')].every(node=>node.scrollWidth<=node.clientWidth+1);
     const coloredCount = getComputedStyle(document.querySelector('.market-label-count')).color;
     const initialAll = stockChoices.every(choice => choice.checked);
     document.getElementById('toggleMarketStocks').click();
     const afterClear = stockChoices.every(choice => !choice.checked) && document.getElementById('toggleMarketStocks').textContent === '全选';
     document.getElementById('toggleMarketStocks').click();
     document.getElementById('newMarketLabelName').value = '大盘推荐';
-    document.getElementById('saveMarketRecommendations').click();
+    await saveMarketRecommendations();
     const saved = JSON.parse(localStorage.getItem('ai-stock-assistant-state-v1') || '{}');
     const label = saved.labels?.find(item => item.name === '大盘推荐');
-    const savedStock = label?.stocks?.find(item => item.code === '603567');
-    const savedBreakout = label?.stocks?.find(item => item.code === '600200');
-    document.querySelector('[data-market-recommendation="600200"]').click();
-    const breakoutDetailTags = [...document.querySelectorAll('#detailPanel .detail-tags .badge')].map(node => node.textContent.trim());
     document.querySelector('[data-market-recommendation="603567"]').click();
-    return { initialTrack, momentumTrack, shortReboundTrack, shortReboundText, momentumModal, momentumSavedCodes, watchRestored, choiceCount:stockChoices.length, firstChoiceText, labelsAboveStocks, recommendationTitle, groupNames, groupOrders, hasIndividualIndustryTag, firstPriceText, marketChanges, choiceChanges, firstHeadLayout, allHeadsFit, mainChangesWithinCards, longNameFullyVisible, coloredCount, initialAll, afterClear, savedCount:label?.stocks?.length || 0, savedScore:savedStock?.score, savedSignalScore:savedStock?.signalScore, savedBreakoutTags:stockTagValues(savedBreakout), breakoutDetailTags, closed:document.getElementById('marketLabelPanel').classList.contains('hidden') };
+    return {initialTrack,shortText,watchSeparate,momentumModal,momentumSavedCodes,labelsAboveStocks,marketChanges,fits,initialAll,afterClear,
+      savedCount:label?.stocks?.length,closed:document.getElementById('marketLabelPanel').classList.contains('hidden')};
   })()`);
   await win.webContents.executeJavaScript(`
     window.scrollTo(0, document.body.scrollHeight);
@@ -823,6 +886,7 @@ app.whenReady().then(async () => {
     const cardText = card?.innerText || '';
     card?.click();
     await new Promise(resolve => setTimeout(resolve, 180));
+    document.querySelectorAll('#detailPanel .cycle-fold').forEach(d=>d.open=true);
     const score = document.querySelector('[data-history-for="603567"] .analysis-score');
     const saved = JSON.parse(localStorage.getItem('ai-stock-assistant-state-v1') || '{}');
     const savedStock = saved.labels?.find(item => item.name === '大盘推荐')?.stocks?.find(item => item.code === '603567');
@@ -860,24 +924,37 @@ app.whenReady().then(async () => {
     commandInput: await clickAndType('commandInput', 'abc'),
     searchInput: await clickAndType('searchInput', 'xyz')
   };
-  await win.webContents.executeJavaScript(`(() => {
-    const previous = latestMarketOverview;
-    const make = (prefix, count, industry) => Array.from({length:count}, (_, index) => ({
-      code:prefix + index, name:industry + index, industry, price:10, changePct:1, signalScore:80,
-      signal:'突破蓄势', recommendationTier:'环境观察', entryAssessment:{allowed:false,status:'大盘偏弱，等待确认'}
-    }));
-    const recommendations = [...make('A',6,'证券'),...make('B',3,'多元金融'),...make('C',3,'银行'),...make('D',1,'电力')];
-    renderMarketOverview({...previous,recommendations});
-    document.getElementById('marketWatchTab').click();
-    const codes = [...document.querySelectorAll('#marketWatchRecommendations [data-market-recommendation]')].map(node => node.dataset.marketRecommendation);
-    if(codes.length !== 10 || !codes.includes('D0')) throw new Error('Representative preview omitted an eligible industry');
-    if(!document.getElementById('marketRecommendationCoverage').textContent.includes('证券 6/13')) throw new Error('Concentration must use the full list');
-    document.getElementById('addMarketWatchRecommendations').click();
-    if(document.querySelectorAll('[data-market-stock-choice]').length !== 13) throw new Error('Full recommendation list lost candidates');
-    document.getElementById('closeMarketLabelPanel').click();
-    document.getElementById('marketStableTab').click();
-    renderMarketOverview(previous);
+  morningFixture={prior:'2026-08-13',brief:['行业轮动 <i>测试</i>'],byHorizon:{
+    short:[{code:'600001',name:'测试股份',price:10,industry:'电池',sourceTag:'WFO精选',
+      morning:{status:'补涨观察'},unified:{executionPlan:{entryHigh:10}}}],mid:[],long:[]
+  }};
+  await win.webContents.executeJavaScript(`(async () => {
+    await loadCycleSignals();
+    const date=document.getElementById('cycleDate');
+    date.value='2026-08-14';
+    document.querySelector('[data-cycle="1"]').click();
+    const brief=document.getElementById('morningBrief');
+    if(brief.hidden || brief.querySelector('i') || !brief.textContent.includes('行业轮动') ||
+      !document.getElementById('cycleRows').textContent.includes('补涨观察')) throw new Error('Morning snapshot not rendered');
+    const detail=unifiedStrategyDetailHtml({}, {analysis:{unifiedStrategy:{morning:{
+      status:'补涨观察',picked:[],prior:'2026-08-13',facts:['<i>公告</i>'],review:'资金待核验',check:'等待回踩'
+    }}}});
+    if(!detail.includes('资金待核验') || detail.includes('<i>公告')) throw new Error('Morning detail not escaped');
+    date.value='2026-08-12';
+    date.dispatchEvent(new Event('change'));
+    if(!brief.hidden) throw new Error('Morning brief leaked into historical view');
+    if(document.querySelector('[data-market-recommendation]') || !document.getElementById('addMarketRecommendations').disabled) throw new Error('Empty day retained old picks');
+    date.value='2026-08-13';
+    date.dispatchEvent(new Event('change'));
+    if(!document.getElementById('cycleLivePulseBar').classList.contains('hidden') || document.getElementById('cycleStatus').textContent.includes('实时复核')) throw new Error('Live data leaked into historical view');
+    document.querySelector('[data-cycle="1"]').click();
+    const group=document.querySelector('#cycleRows [data-market-industry-group="非金属材料"]');
+    const save=document.getElementById('addMarketRecommendations').getBoundingClientRect();
+    const status=document.getElementById('cycleStatus').getBoundingClientRect();
+    if(save.left<status.right || save.top>status.bottom || save.bottom>group.getBoundingClientRect().top) throw new Error('Save button misplaced');
+    if(!group?.textContent.includes('1.25 亿') || !group.querySelector('.cycle-tags')?.textContent.includes('主力')) throw new Error('Cycle industry or tags missing');
   })()`);
+  morningFixture=null;
   const backToTopState = await win.webContents.executeJavaScript(`(async () => {
     const button = document.getElementById('backToTop');
     const panels = [...document.querySelectorAll('.market,.right')];
@@ -1089,7 +1166,7 @@ app.whenReady().then(async () => {
     && state.detailRefreshState.quoteSourceBefore !== state.detailRefreshState.quoteSourceAfter
     && state.detailRefreshState.marketAfter.includes('上涨3210家、下跌1780家')
     && state.detailRefreshState.marketAfter.includes('板块表现：中药+2.31%')
-    && state.detailRefreshState.marketAfter.includes('全市场筛选信号为底部待反弹')
+    && /周期入选|三周期信号待更新/.test(state.detailRefreshState.marketAfter)
     && state.detailRefreshState.analysis.includes('大盘更新时间')
     && state.detailState.dimensionNames.length === 7
     && state.detailState.dimensionNames.every(item => item.whiteSpace === 'nowrap')
@@ -1113,68 +1190,38 @@ app.whenReady().then(async () => {
     && state.detailClickQuoteState.savedPrice === 11.08
     && state.detailClickQuoteState.savedChangePct === -0.72;
   const marketUsable = /上证指数|深证成指|创业板指/.test(state.marketText)
-    && ['板块轮动','板块主力资金','猪肉概念','15.55亿','稳健轮动推荐','强势追踪推荐','邦基科技','强势追踪，不追高','涨停 68','跌停 7','底部待反弹','已反弹','消息确认','行业消息偏积极'].every(text => state.marketText.includes(text))
-    && state.marketText.includes('板块真实资金缓存已过期，本轮不作为强势确认')
-    && state.marketText.includes('本轮在线精筛 60 只')
-    && state.marketText.includes('全量历史 5200 只、历史候选 700 只（本轮可重新核验 0 只）')
-    && state.marketText.includes('数据提示：技术形态候选本轮未生成')
-    && state.marketText.includes('未来半年风险核验 16 只，排除 2 只，未确认 1 只，未执行 -- 只（降分保留 1 只）')
-    && state.marketText.includes('横盘候选 5 只')
+    && ['板块轮动','板块主力资金','猪肉概念','15.55亿','涨停 68','跌停 7','短线 T+1','中线 T+20','长线 T+60','历史复盘'].every(text=>state.marketText.includes(text))
     && state.marketText.includes('5日净额20.00亿 / 10日净额30.00亿')
     && state.marketText.includes('资金截至2026-08-12')
     && state.marketText.includes('有效成分2只，上涨2只，小样本')
     && state.marketBatchLabelState.initialAll && state.marketBatchLabelState.afterClear
-    && state.marketBatchLabelState.initialTrack && state.marketBatchLabelState.momentumTrack && state.marketBatchLabelState.shortReboundTrack && state.marketBatchLabelState.watchRestored
-    && /黄河旋风[\s\S]*短线超跌首修复[\s\S]*待触发/.test(state.marketBatchLabelState.shortReboundText)
+    && state.marketBatchLabelState.initialTrack && state.marketBatchLabelState.fits
+    && state.marketBatchLabelState.shortText.includes('低开可达 3/20')
+    && state.marketBatchLabelState.shortText.includes('低开动态止盈')
+    && state.marketBatchLabelState.watchSeparate
+    && state.marketBatchLabelState.shortText.includes('前日股板同流入')
+    && state.marketBatchLabelState.shortText.includes('6.93')
     && state.marketBatchLabelState.momentumModal.count === 1
     && JSON.stringify(state.marketBatchLabelState.momentumModal.codes) === JSON.stringify(['603151'])
     && JSON.stringify(state.marketBatchLabelState.momentumSavedCodes) === JSON.stringify(['603151'])
-    && /强势追踪股票[\s\S]*1 只/.test(state.marketBatchLabelState.momentumModal.title)
-    && state.marketBatchLabelState.choiceCount === 13
+    && state.marketBatchLabelState.momentumModal.title.includes('中线 T+20')
     && state.marketBatchLabelState.labelsAboveStocks
-    && state.marketBatchLabelState.recommendationTitle.includes('13 只')
-    && JSON.stringify(state.marketBatchLabelState.groupNames) === JSON.stringify(['中药','稀土','半导体','软件'])
-    && state.marketBatchLabelState.groupOrders.every(group => new Set(group).size === group.length)
-    && !state.marketBatchLabelState.hasIndividualIndustryTag
-    && state.marketBatchLabelState.firstPriceText === '¥11.08'
     && state.marketBatchLabelState.marketChanges[0]?.text === '-0.72%'
     && state.marketBatchLabelState.marketChanges[0]?.color === 'rgb(22, 163, 74)'
     && state.marketBatchLabelState.marketChanges[1]?.text === '+1.25%'
     && state.marketBatchLabelState.marketChanges[1]?.color === 'rgb(220, 38, 38)'
-    && state.marketBatchLabelState.choiceChanges[0]?.text === '-0.72%'
-    && state.marketBatchLabelState.choiceChanges[0]?.color === 'rgb(22, 163, 74)'
-    && state.marketBatchLabelState.choiceChanges[1]?.text === '+1.25%'
-    && state.marketBatchLabelState.choiceChanges[1]?.color === 'rgb(220, 38, 38)'
-    && state.marketBatchLabelState.firstHeadLayout.flexWrap === 'nowrap'
-    && state.marketBatchLabelState.firstHeadLayout.whiteSpace === 'nowrap'
-    && state.marketBatchLabelState.firstHeadLayout.alignItems === 'center'
-    && Math.abs(state.marketBatchLabelState.firstHeadLayout.headCenter - state.marketBatchLabelState.firstHeadLayout.priceCenter) < 1
-    && state.marketBatchLabelState.allHeadsFit
-    && state.marketBatchLabelState.mainChangesWithinCards
-    && state.marketBatchLabelState.longNameFullyVisible
-    && state.marketBatchLabelState.coloredCount === 'rgb(37, 99, 235)'
-    && /珍宝岛[\s\S]*底部待反弹[\s\S]*消息确认[\s\S]*¥11\.08[\s\S]*推荐评分 84[\s\S]*多因子 78/.test(state.marketBatchLabelState.firstChoiceText)
-    && state.marketBatchLabelState.savedCount === 13
-    && state.marketBatchLabelState.savedScore === 84 && state.marketBatchLabelState.savedSignalScore === 84
-    && JSON.stringify(state.marketBatchLabelState.savedBreakoutTags) === JSON.stringify(['待突破','消息中性'])
-    && JSON.stringify(state.marketBatchLabelState.breakoutDetailTags) === JSON.stringify(['待突破','消息中性'])
-    && state.marketBatchLabelState.closed
-    && state.scoreConsistencyState.recommendationCount === 12
-    && state.scoreConsistencyState.cardText.includes('推荐评分 84')
-    && state.scoreConsistencyState.cardText.includes('消息确认\n短线\n¥11.08')
-    && !state.scoreConsistencyState.cardText.includes('\n中药\n')
-    && state.scoreConsistencyState.cardText.includes('CANSLIM 81 · 6/7维')
+    && state.marketBatchLabelState.savedCount===2 && state.marketBatchLabelState.closed
+    && state.scoreConsistencyState.recommendationCount===2
+    && state.scoreConsistencyState.cardText.includes('同行强度')
+    && state.scoreConsistencyState.detailText.includes('长线 T+60')
     && state.scoreConsistencyState.detailScore === '82'
     && state.scoreConsistencyState.detailScoreLabel === '当前技术评分 / 100'
-    && state.scoreConsistencyState.detailText.includes('技术评分82/100')
-    && state.scoreConsistencyState.detailText.includes('大盘推荐快照：')
-    && state.scoreConsistencyState.detailText.includes('推荐评分 84 / 100')
+    && state.scoreConsistencyState.detailText.includes('个股研判')
     && state.scoreConsistencyState.detailText.includes('CANSLIM 与价值质量分析')
     && state.scoreConsistencyState.detailText.includes('2026一季报')
     && state.scoreConsistencyState.detailText.includes('暂不计算DCF或目标价')
     && state.scoreConsistencyState.canslimRows >= 8
     && !state.scoreConsistencyState.detailText.includes('技术评分76/100')
-    && state.scoreConsistencyState.savedScore === 84 && state.scoreConsistencyState.savedSignalScore === 84
     && state.marketColorState.up === 'rgb(220, 38, 38)'
     && state.marketColorState.down === 'rgb(22, 163, 74)'
     && state.marketColorState.sectorUp === 'rgb(220, 38, 38)'
@@ -1293,9 +1340,9 @@ app.whenReady().then(async () => {
     && state.contextMenuState.pinnedBackground === 'rgb(239, 246, 255)'
     && state.contextMenuState.pinnedBorder === 'rgb(37, 99, 235)'
     && state.contextDeleteState.includes('暂无股票')
-    && /评分[\s\S]*84/.test(state.tableScoreState)
-    && state.tableScoreState.includes('底部待反弹')
-    && state.tableScoreState.includes('消息确认')
+    && /评分[\s\S]*82/.test(state.tableScoreState)
+    && state.tableScoreState.includes('R24')
+    && state.tableScoreState.includes('同行强度')
     && !state.tableScoreState.includes('已突破');
   const reportUsable = state.reportState.active
     && state.reportState.planTab && state.reportState.termsTab && state.reportState.episodePage
@@ -1321,6 +1368,35 @@ app.whenReady().then(async () => {
     && state.reportState.browserOpenCount === 2
     && state.reportState.browserRequests[1]?.revision === 0
     && state.reportState.generateCount === 1;
+  await win.webContents.executeJavaScript(`(() => {
+    labels = ['保留','批量一','批量二'].map(name=>({name,stocks:[{code:'600172',name:'黄河旋风'}]}));
+    activeLabel = '保留';
+    labelEditMode = false;
+    renderLabels();
+    const id = key=>document.getElementById(key);
+    id('manageLabels').click();
+    const del = id('deleteLabels');
+    const all = id('selectAllLabels');
+    if(!del.disabled) throw Error('Empty deletion enabled');
+    all.click();
+    if(document.querySelectorAll('[data-bulk-label]:checked').length!==3) throw Error('Select all failed');
+    del.click();
+    document.querySelector('[data-bulk-label="保留"]').click();
+    if(!all.indeterminate || del.dataset.confirmDelete) throw Error('Changed selection still armed');
+    del.click();
+    if(labels.length!==3) throw Error('No confirmation');
+    del.click();
+    if(labels.length!==1 || labels[0].name!=='保留' || labels[0].stocks.length!==1) throw Error('Wrong labels removed');
+    id('manageLabels').click();
+    all.click();
+    id('manageLabels').click();
+    if(labels.length!==1 || document.querySelector('[data-bulk-label]')) throw Error('Cancel failed');
+    id('manageLabels').click();
+    all.click();
+    del.click();
+    del.click();
+    if(labels.length || activeLabel || id('labelList').children.length) throw Error('Delete all failed');
+  })()`);
   const abnormalUiState = await win.webContents.executeJavaScript(`(() => {
     detailHistoryCache.set('688041', {
       history: [{ date: '2026-08-10', close: 80 }, { date: '2026-08-11', close: 88 }, { date: '2026-08-12', close: 98 }, { date: '2026-08-13', close: 114 }],
@@ -1354,7 +1430,7 @@ app.whenReady().then(async () => {
     renderHistoryAnalysis(abStock, detailHistoryCache.get('688041'));
     const detailHeaderBadge = document.querySelector('#detailPanel [data-detail-abnormal-badge="688041"] .abnormal-badge')?.textContent?.trim() || '';
     const detailAbnormalText = document.querySelector('#detailPanel [data-abnormal-panel-for="688041"]')?.innerText || '';
-    const detailMacroText = document.querySelector('#detailPanel .macro-leader-section')?.innerText || '';
+    const detailMacroText = document.querySelector('#detailPanel .macro-leader-section')?.textContent || '';
     labels = savedLabels;
     activeLabel = labels[0]?.name || '';
     return {
@@ -1365,8 +1441,143 @@ app.whenReady().then(async () => {
     };
   })()`);
   const abnormalUiUsable = abnormalUiState.recHasYi && abnormalUiState.favHasYi && abnormalUiState.detailHasYi && abnormalUiState.detailPanelComplete;
-  if (state.title !== '股票观察助手' || state.heading !== state.title || !state.hasApi || !state.stockContainer || state.statusFixed !== 'fixed' || state.focusAfterAdd !== 'searchInput' || state.focusAfterDelete !== 'searchInput' || !inputsUsable || !desktopLayoutUsable || !backToTopUsable || !multiLabelUsable || !detailUsable || !detailClickQuoteUsable || !marketUsable || !liveNewsUsable || !chartUsable || !simulationUsable || !labelModalUsable || !labelSortUsable || !labelRenameUsable || !favoriteChangeUsable || !labelListUsable || !reportUsable || !abnormalUiUsable || !browserReportUsable.title.includes('全局收盘报告') || !browserReportUsable.review || !browserReportUsable.plan || !browserReportUsable.terms || !browserReportUsable.hasRecommendation || reportLoadErrors.length || !state.fullMarketTaskState.status.includes('ERR_WORKER_OUT_OF_MEMORY') || state.fullMarketTaskState.button !== '恢复任务' || !state.fullMarketTaskState.commandUsable || errors.length) {
-    console.error(JSON.stringify({ state, checks: { inputsUsable, desktopLayoutUsable, backToTopUsable, multiLabelUsable, detailUsable, detailClickQuoteUsable, marketUsable, liveNewsUsable, chartUsable, simulationUsable, labelModalUsable, labelSortUsable, labelRenameUsable, favoriteChangeUsable, labelListUsable, reportUsable, abnormalUiUsable, abnormalUiState, browserReportUsable, reportLoadErrors }, errors }, null, 2));
+  const pushConfigUiState = await win.webContents.executeJavaScript(`(async () => {
+    const wait = (ms) => new Promise(r => setTimeout(r, ms));
+    const btn = document.getElementById('pushConfigBtn');
+    if (!btn) return { ok: false, reason: 'missing btn' };
+    btn.click();
+    await wait(80);
+    const modal = document.getElementById('pushConfigModal');
+    const opened = modal && !modal.classList.contains('hidden');
+    const initialListText = document.getElementById('pushSendKeyList')?.textContent || '';
+    const showsInitialKey = initialListText.includes('SCT123456MockTestKeyAbCd');
+
+    // Add second key
+    document.getElementById('pushKeyNameInput').value = '备用Max通道';
+    document.getElementById('pushKeyValueInput').value = 'scx-99999-FakeUiSmokeKey123456';
+    document.getElementById('submitPushKeyBtn').click();
+    await wait(80);
+    const countAfterAdd = document.querySelectorAll('#pushSendKeyList .push-key-row').length;
+
+    // Edit second key
+    const editBtns = document.querySelectorAll('#pushSendKeyList [data-push-edit]');
+    editBtns[1]?.click();
+    await wait(40);
+    document.getElementById('pushKeyNameInput').value = '备用Max-已改';
+    document.getElementById('submitPushKeyBtn').click();
+    await wait(80);
+    const editedVisible = (document.getElementById('pushSendKeyList')?.textContent || '').includes('备用Max-已改');
+
+    // Test first key
+    document.querySelector('#pushSendKeyList [data-push-test]')?.click();
+    await wait(80);
+    const testOkText = document.getElementById('pushConfigStatus')?.textContent || '';
+
+    // Delete second key
+    const delBtns = document.querySelectorAll('#pushSendKeyList [data-push-delete]');
+    delBtns[1]?.click();
+    await wait(80);
+    const countAfterDelete = document.querySelectorAll('#pushSendKeyList .push-key-row').length;
+
+    // Close modal
+    document.getElementById('closePushConfigModal').click();
+    await wait(40);
+    const closed = modal.classList.contains('hidden');
+
+    return {
+      ok: opened && showsInitialKey && countAfterAdd === 2 && editedVisible && testOkText.includes('测试推送已发送') && countAfterDelete === 1 && closed,
+      opened, showsInitialKey, countAfterAdd, editedVisible, testOkText, countAfterDelete, closed
+    };
+  })()`);
+  const pushConfigUiUsable = Boolean(pushConfigUiState?.ok) && pushSaveCalls >= 3 && pushTestCalls >= 1;
+  const cycleHubUiState = await win.webContents.executeJavaScript(`(async () => {
+    const wait = (ms) => new Promise(r => setTimeout(r, ms));
+    const date = document.getElementById('cycleDate');
+    const savedDate = date.value;
+    date.value = '2026-08-14';
+    date.dispatchEvent(new Event('change'));
+    document.querySelector('[data-cycle="1"]').click();
+    await wait(50);
+    const pulseBar = document.getElementById('cycleLivePulseBar');
+    const pulseVisibleLive = pulseBar && !pulseBar.classList.contains('hidden') && pulseBar.querySelectorAll('.cycle-pulse-tile').length === 3;
+    const pulseUpColor = pulseBar?.querySelector('.cycle-pulse-tile .up') ? getComputedStyle(pulseBar.querySelector('.cycle-pulse-tile .up')).color : '';
+    const legacyRemoved = !document.getElementById('noticeStudy') && !document.getElementById('openingStudy') && !document.getElementById('intradayWatch');
+    document.querySelector('[data-cycle="20"]').click();
+    await wait(30);
+    const pulseHiddenMid = pulseBar && pulseBar.classList.contains('hidden');
+    document.querySelector('[data-cycle="1"]').click();
+    await wait(30);
+
+    document.getElementById('openCycleHubBtn').click();
+    await wait(60);
+    const modal = document.getElementById('cycleHubModal');
+    const hubOpened = modal && !modal.classList.contains('hidden');
+    const cols = document.querySelectorAll('#cycleHubBody .hub-cycle-col').length;
+    const hubText = document.getElementById('cycleHubBody')?.textContent || '';
+    const hasAllThree = cols === 3 && hubText.includes('短线 T+1') && hubText.includes('中线 T+20') && hubText.includes('长线 T+60');
+
+    modal.querySelector('[data-hub-tab="watch"]')?.click();
+    await wait(40);
+    const watchTabText = document.getElementById('cycleHubBody')?.textContent || '';
+    const watchShowsSample = watchTabText.includes('跟踪样本');
+    const hubUpColor = document.querySelector('#cycleHubBody .hub-card-price .up') ? getComputedStyle(document.querySelector('#cycleHubBody .hub-card-price .up')).color : '';
+
+    const search = document.getElementById('hubWatchSearch');
+    if (search) {
+      search.value = '不存在代码999';
+      search.dispatchEvent(new Event('input', { bubbles: true }));
+      await wait(40);
+    }
+    const watchEmptyFiltered = (document.getElementById('cycleHubBody')?.textContent || '').includes('暂无实时异动标的');
+
+    document.getElementById('closeCycleHubModal').click();
+    await wait(40);
+    const hubClosed = modal.classList.contains('hidden');
+    date.value = savedDate;
+    date.dispatchEvent(new Event('change'));
+    return {
+      ok: legacyRemoved && pulseVisibleLive && pulseHiddenMid && hubOpened && hasAllThree && watchShowsSample && watchEmptyFiltered && hubClosed && pulseUpColor === 'rgb(220, 38, 38)' && hubUpColor === 'rgb(220, 38, 38)',
+      legacyRemoved, pulseVisibleLive, pulseHiddenMid, hubOpened, cols, hasAllThree, watchShowsSample, watchEmptyFiltered, hubClosed, pulseUpColor, hubUpColor
+    };
+  })()`);
+  const cycleHubUiUsable = Boolean(cycleHubUiState?.ok);
+  const toolbarAndHistoryState = await win.webContents.executeJavaScript(`(async () => {
+    const wait = (ms) => new Promise(r => setTimeout(r, ms));
+    const tableRect = document.getElementById('tableView').getBoundingClientRect();
+    const rightIds = ['simulationView', 'reportView', 'pushHistoryBtn', 'pushConfigBtn'];
+    const rects = rightIds.map(id => document.getElementById(id).getBoundingClientRect());
+    const rowWidth = document.querySelector('.toolbar-actions-row')?.getBoundingClientRect().width || 0;
+    const sameRowRight = rects.every(r => Math.abs(r.top - tableRect.top) <= 8) && rects[0].left >= tableRect.right - 2;
+    const debugRects = { rowWidth, table: { top: tableRect.top, right: tableRect.right }, right: rects.map((r,i)=>({ id:rightIds[i], top:r.top, left:r.left, right:r.right, width:r.width })) };
+
+    document.getElementById('pushHistoryBtn').click();
+    await wait(80);
+    const modal = document.getElementById('pushHistoryModal');
+    const opened = modal && !modal.classList.contains('hidden');
+    const itemCount = document.querySelectorAll('#pushHistoryList .push-history-item').length;
+    const listOnlyTitleAndCopy = [...document.querySelectorAll('#pushHistoryList .push-history-item')].every(el => {
+      const btns = el.querySelectorAll('button');
+      return btns.length === 1 && btns[0].textContent.trim() === '复制链接' && !el.querySelector('.market-signal');
+    });
+    const noFavoritesOnlyFilter = !document.querySelector('#pushHistoryModal [data-ph-filter="favorites-only"]');
+    const sentBgOk = getComputedStyle(document.querySelector('#pushHistoryList .push-history-item.is-sent')).backgroundColor === 'rgb(240, 253, 244)';
+    const failedBgOk = getComputedStyle(document.querySelector('#pushHistoryList .push-history-item.is-failed')).backgroundColor === 'rgb(254, 242, 242)';
+    const viewerText = document.getElementById('pushHistoryViewer')?.textContent || '';
+    const viewerBtns = [...document.querySelectorAll('#pushHistoryViewer button')].map(b => b.textContent.trim());
+    const viewerHasActions = viewerBtns.includes('复制全文') && viewerBtns.includes('复制链接');
+    const showsLink = viewerText.includes('https://sct.ftqq.com/readpush?id=12345&readkey=abcde');
+    const showsContent = viewerText.includes('核心共振标的') && viewerText.includes('东鹏饮料') && viewerText.includes('605499') && viewerText.includes('¥114.35');
+
+    document.querySelector('#pushHistoryList [data-copy-push-link]')?.click();
+    await wait(40);
+    document.getElementById('closePushHistoryModal').click();
+    await wait(40);
+    const closed = modal.classList.contains('hidden');
+    return { ok: sameRowRight && opened && itemCount === 2 && listOnlyTitleAndCopy && noFavoritesOnlyFilter && sentBgOk && failedBgOk && viewerHasActions && showsLink && showsContent && closed, sameRowRight, debugRects, opened, itemCount, listOnlyTitleAndCopy, noFavoritesOnlyFilter, sentBgOk, failedBgOk, viewerHasActions, showsLink, showsContent, closed };
+  })()`);
+  const toolbarAndHistoryUsable = Boolean(toolbarAndHistoryState?.ok);
+  if (state.title !== '股票观察助手' || state.heading !== state.title || !state.hasApi || !state.stockContainer || state.statusFixed !== 'fixed' || state.focusAfterAdd !== 'searchInput' || state.focusAfterDelete !== 'searchInput' || !inputsUsable || !desktopLayoutUsable || !backToTopUsable || !multiLabelUsable || !detailUsable || !detailClickQuoteUsable || !marketUsable || !liveNewsUsable || !chartUsable || !simulationUsable || !labelModalUsable || !labelSortUsable || !labelRenameUsable || !favoriteChangeUsable || !labelListUsable || !reportUsable || !abnormalUiUsable || !pushConfigUiUsable || !cycleHubUiUsable || !toolbarAndHistoryUsable || !browserReportUsable.title.includes('全局收盘报告') || !browserReportUsable.review || !browserReportUsable.plan || !browserReportUsable.terms || !browserReportUsable.hasRecommendation || reportLoadErrors.length || !state.fullMarketTaskState.status.includes('ERR_WORKER_OUT_OF_MEMORY') || state.fullMarketTaskState.button !== '恢复任务' || !state.fullMarketTaskState.commandUsable || errors.length) {
+    console.error(JSON.stringify({ state, checks: { inputsUsable, desktopLayoutUsable, backToTopUsable, multiLabelUsable, detailUsable, detailClickQuoteUsable, marketUsable, liveNewsUsable, chartUsable, simulationUsable, labelModalUsable, labelSortUsable, labelRenameUsable, favoriteChangeUsable, labelListUsable, reportUsable, abnormalUiUsable, abnormalUiState, pushConfigUiUsable, pushConfigUiState, pushSaveCalls, pushTestCalls, cycleHubUiUsable, cycleHubUiState, toolbarAndHistoryUsable, toolbarAndHistoryState, browserReportUsable, reportLoadErrors }, errors }, null, 2));
     app.exit(1);
     return;
   }

@@ -3,7 +3,11 @@ from collections import Counter
 from math import ceil
 
 
-def fee(value, sell, day):
+def fee(value, sell, day, code=None, shares=None):
+    if code is not None and day < '2015-08-01':
+        # Pre-unification Shanghai transfers charged on par (assume CNY 1/share).
+        transfer = shares * .0003 if code.startswith('6') else value * .0000255
+        return max(5, value * .00025) + transfer + (value * .001 if sell else 0)
     return (max(5, value * .00025) + value * (.00002 if day < '2022-04-29' else .00001)
             + (value * (.001 if day < '2023-08-28' else .0005) if sell else 0))
 
@@ -16,10 +20,15 @@ def limit(code, day):
 
 class Account:
     def __init__(self, horizon, bid=None, target=None, slip=.001, stagger=False,
-                 day_limit=False, adaptive=False, protect=False):
+                 day_limit=False, adaptive=False, protect=False, dated_rules=False):
+        self.dated_rules = dated_rules
         self.horizon = horizon
         self.bid = bid
+        self.order_bids = {}
+        self.order_weights = {}
+        self.resting = None
         self.target = target
+        self.exit_targets = {}
         self.slip = slip
         self.stagger = stagger
         self.day_limit = day_limit
@@ -55,22 +64,25 @@ class Account:
                 self.reject['blocked'] += 1
                 continue
             px = op * (1 + self.slip)
-            bid = int(prev / adj * self.bid * 100 + .0001) / 100 if self.bid else px
+            discount = self.order_bids.get(code, self.bid)
+            bid = int(prev / adj * discount * 100 + .0001) / 100 if discount else px
             budget = self.cash
             if self.day_limit:
                 # Reserve each submitted order even when that stock never trades through.
                 budget = reserved
                 reserved -= min(reserved, .2 * self.nav + 10)
-                if px > bid and bars[code][6] * (1 + self.slip) < bid - .005:
+                eligible = self.resting is None or code in self.resting
+                if eligible and px > bid and bars[code][6] * (1 + self.slip) < bid - .005:
                     px = bid
             if px > bid:
                 self.reject['above_bid'] += 1
                 continue
-            qty = int(min(budget, .2 * self.nav) / bid / 100) * 100
+            weight = self.order_weights.get(code, .2)
+            qty = int(min(budget, weight * self.nav) / bid / 100) * 100
             if qty < (200 if code.startswith('688') else 100):
                 self.reject['lot'] += 1
                 continue
-            cost = qty * px + fee(qty * px, False, day)
+            cost = qty * px + fee(qty * px, False, day, code if self.dated_rules else None, qty)
             if cost > self.cash:
                 continue
             self.cash -= cost
@@ -83,12 +95,12 @@ class Account:
                 prior_return = mark / cost - 1
                 mark = close * adj * units
                 cap = limit(code, day)
-                if st != 0:
+                if st != 0 and (not self.dated_rules or (cap == .1 and day < '2026-07-06')):
                     cap = min(cap, .05)
                 exit_px = op
-                if self.target and age == self.horizon:
+                if self.target and age == self.horizon and self.exit_targets.get(code, self.target) is not None:
                     # Pre-placed limit order. Cancel before closing auction if unfilled.
-                    gain = self.target
+                    gain = self.exit_targets.get(code, self.target)
                     if self.adaptive:
                         gain = min(.06, max(gain, prior_return + .01))
                     elif self.protect and prior_return >= .02:
@@ -98,11 +110,12 @@ class Account:
                     exit_px = max(op, target) if high >= target + .005 else close
                 if age >= self.horizon and prev > 0 and exit_px > prev / adj * (1 - cap) + .005:
                     gross = exit_px * adj * units * (1 - self.slip)
-                    net = gross - fee(gross, True, day)
+                    net = gross - fee(gross, True, day, code if self.dated_rules else None, units * adj)
                     self.trades.append((code, signal_day, entry, day, age, net / cost - 1))
                     self.cash += net
                     value += net
                     del self.book[code]
+                    self.exit_targets.pop(code, None)
                     continue
                 self.book[code] = (start, cost, units, mark, signal_day, entry)
             elif age >= self.horizon:
@@ -115,6 +128,9 @@ class Account:
         if self.day_limit:
             signals = [c for c in signals if c not in self.book][:4-len(self.book)]
         self.orders = signals
+        self.order_bids.clear()
+        self.order_weights.clear()
+        self.resting = None
 
     def stats(self):
         entries = len(self.trades) + len(self.book)

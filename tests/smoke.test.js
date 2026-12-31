@@ -2221,6 +2221,8 @@ test('近三个月行情返回技术分析和观察窗口', { timeout: 60000 }, 
   assert.ok(result.analysis.ma20 > 0);
   assert.ok(result.analysis.ma30 > 0);
   assert.ok(result.analysis.ma60 > 0);
+  assert.deepEqual(Object.keys(result.analysis.composite.scores),['短线','波段','中长线']);
+  if (result.history.length>=250) assert.ok(result.analysis.ma250>0);
   assert.match(result.analysis.summary, /MA30/);
   assert.match(result.analysis.entry, /入场|等待|观察/);
   assert.match(result.analysis.exit, /离场|止损|止盈|风控/);

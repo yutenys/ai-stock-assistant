@@ -55,16 +55,96 @@ SESSION_RULES = ('gapRepair', 'sellPressure', 'turnShock', 'panicGap', 'panicTur
                  'reversalConfirm', 'reversalSector', 'supportReclaim', 'quietLeader',
                  'reversalRank', 'quietRank',
                  'guardDay', 'guardDeep')
+VOL_BIDS = ('quietVol', 'quietVolLock', 'quietVolRun', 'panicVol', 'panicVolLock')
+SESSION_RULES += (*VOL_BIDS, 'quietOpenLock', 'quietOpenRun', 'quietDay', 'quietDayLock')
+PROTECT += ('quietOpenLock', 'quietDayLock', 'quietVolLock', 'panicVolLock')
+ADAPTIVE += ('quietOpenRun', 'quietVolRun')
+REST_FILTERS = ('panicOnly','repairOnly','peerRepair','steadyRepair','cashRepair',
+                'lowDown','noSpike','flowPair','qualityRest')
+SESSION_RULES += ('dipBalance','dipFlow')
+DIP_PATHS = ('dipControl', 'dipBreadth', 'dipDefensive', 'dipRotation', 'dipShock')
+SESSION_RULES += tuple(name + suffix for name in DIP_PATHS for suffix in ('','Lock','Wide')
+                       if name + suffix != 'dipControl')
+FLOW_REST = ('dipStage','dipStageWide','dipStagePair','dipStagePairWide')
+SESSION_RULES += FLOW_REST
+PAIR_PATHS = ('pairQuiet','pairAbsorb','pairCalm','pairSupport')
+PAIR_ORDERS = tuple(name + suffix for name in PAIR_PATHS for suffix in ('','High'))
+SESSION_RULES += (*PAIR_ORDERS, 'dipHigh', 'stagePairHigh')
+EXIT_RULES = tuple(path + mode for path in ('dip','stage','quiet','absorb')
+                   for mode in ('Extend','Reduce','Both','Tier','Trail'))
+SESSION_RULES += EXIT_RULES
+PROTECT += tuple(name + 'Lock' for name in DIP_PATHS)
+HYBRIDS = tuple(name + suffix for name in REST_FILTERS for suffix in ('','Lock','Run'))
+SESSION_RULES += HYBRIDS
+PROTECT += tuple(name for name in HYBRIDS if name.endswith('Lock'))
+ADAPTIVE += tuple(name for name in HYBRIDS if name.endswith('Run'))
 RESEARCH[1] += SESSION_RULES
 BIDS.update(dict.fromkeys(SESSION_RULES, .99))
 TARGETS.update(dict.fromkeys(SESSION_RULES, .01))
+TARGETS.update({name+'Wide': .015 for name in DIP_PATHS})
+TARGETS.update({name: .015 for name in FLOW_REST if name.endswith('Wide')})
+DAY_BIDS.update(dict.fromkeys(FLOW_REST, .99))
+TARGETS.update({name: .02 if name.endswith('High') else .015
+                for name in (*PAIR_ORDERS,'dipHigh','stagePairHigh')})
+DAY_BIDS.update(dict.fromkeys((*PAIR_ORDERS,'stagePairHigh'), .99))
+TARGETS.update(dict.fromkeys(EXIT_RULES, .015))
+DAY_BIDS.update({name:.99 for name in EXIT_RULES if not name.startswith('dip')})
 DAY_BIDS.update(guardDay=.99, guardDeep=.96)
+DAY_BIDS.update(dict.fromkeys(HYBRIDS, .99))
+DAY_BIDS.update(dict.fromkeys((*VOL_BIDS, 'quietDay', 'quietDayLock'), .99))
 BIDS.update(DAY_BIDS)
+SIZED_RULES = ('light16','marketBrake','trendBrake','dualBrake','trendLight','supportLight','supportBrake')
+PULLBACK_RULES = ('coolBreadth','coolSupport','coolSteady','coolLeader')
+VOLUME_RULES = ('coolSequence','coolPause','coolRank')
 for horizon in (20, 60):
-    RESEARCH[horizon] += ('release', 'cashYield', 'marginTrend', 'quietTrend',
+    RESEARCH[horizon] += (*SIZED_RULES, *VOLUME_RULES, *PULLBACK_RULES, 'release', 'cashYield', 'marginTrend', 'quietTrend',
                           'highBase', 'highQuality', 'relativeTrend', 'smooth', 'costSupport',
                           'smoothCash', 'defensivePath', 'residual', 'peerLead', 'residualCash', 'cashDrift',
-                          'peerLadder', 'driftLadder')
+                          'peerLadder', 'driftLadder', 'peakPeer', 'peakCash', 'peakStable',
+                          'continuousPeer', 'continuousCash', 'continuousPeak',
+                          'balancedPeer','calmPeer','fundedPeer',
+                          'peerLight','peerRisk','peerCooling','peerStableRank','coolingCash','coolingFlow')
+
+
+def exit_plan(name, profit, move, location, volume, flow):
+    if not np.isfinite([profit,move,location,volume,flow]).all() or volume <= 0 or flow == 0:
+        return .015, 'missing'
+    if name.endswith(('Tier','Trail')):
+        # Prior flow is a vote, not a veto. Never raise a target on a losing close.
+        score = int(move > 0) + int(location >= .6) + int(1 <= volume <= 4) + int(flow > 0)
+        if profit > 0 and score >= 3:
+            return min(.045, max(.02, profit + .005)), 'strength'
+        if name.endswith('Tier') and score <= 1 and profit < .015:
+            return .01, 'pressure'
+        return .015, 'base'
+    if name.endswith(('Extend','Both')) and profit > 0 and move > 0 and location >= .7 and 1 <= volume <= 4 and flow > 0:
+        return min(.05, max(.02, profit + .005)), 'strength'
+    if name.endswith(('Reduce','Both')) and move < 0 and location <= .35 and volume >= 1 and flow < 0:
+        return .008, 'pressure'
+    return .015, 'base'
+
+
+def market_stress(index):
+    sigma = index.pct_change(fill_method=None).rolling(20).std()
+    threshold = sigma.shift().rolling(120).quantile(.8)
+    return (sigma > threshold) | threshold.isna() | sigma.isna()
+
+
+def risk_weight(sigma):
+    # At most 0.5% of portfolio value in daily volatility per new position.
+    return min(.2, round(.005 / sigma, 14)) if np.isfinite(sigma) and sigma > 0 else 0
+
+
+def prior_tails(change):
+    # Exclude the signal-day shock. Missing or flat windows give no confirmation.
+    energy = change.pow(2).rolling(20).sum()
+    losses = change.clip(upper=0).pow(2).rolling(20).sum()
+    downside = losses / energy.replace(0, np.nan)
+    return downside.shift().values, change.rolling(20).max().shift().values
+
+
+def volatility_bid(sigma):
+    return 1 - min(.04, max(.01, .75 * sigma))
 
 
 def peer_mean(group, values, minimum=15):
@@ -216,18 +296,22 @@ def historical_flow(calendar):
             for row in [breadth.loc[day]] if row['size'] >= 400}
 
 
-def run():
-    db.sql("set threads=3")
+def run(study=None, extension=None):
+    plans = []
+    output = ROOT if study is None else study.output
+    db.sql("set threads=3" if study is None else "set threads=1")
     db.sql("set memory_limit='1100MB'")
-    db.sql(f"set temp_directory='{ROOT}/tmp'")
+    db.sql(f"set temp_directory='{output}/tmp'")
     for name in ('daily', 'valuation', 'fundamentals', 'adj_factor', 'index_daily'):
         db.sql(f"create view {name} as from '{ROOT}/{name}.parquet'")
+    if extension is not None:
+        extension.attach(db)
     db.sql(f"""copy (select distinct stock_code from daily where date >= '2015-01-01'
-           and volume > 0 order by stock_code) to '{ROOT}/universe.txt' (header false)""")
+           and volume > 0 order by stock_code) to '{output}/universe.txt' (header false)""")
     ix = db.sql("select date, close from index_daily where index_code='000001' order by date").df()
     ix = ix.set_index(pd.to_datetime(ix.date)).close
     trailing_start = ix.index[-1] - pd.DateOffset(years=2)
-    with_sina = '--sina' in sys.argv
+    with_sina = study is not None or '--sina' in sys.argv
     if with_sina:
         from prepare_cycle_flows import inventory
         if json.loads((ROOT/'flow-inventory.json').read_text()) != inventory():
@@ -239,6 +323,7 @@ def run():
     margin = pd.read_csv(ROOT / 'margin.csv', parse_dates=['day']).pivot(index='day', columns='market', values='net')
     flow = margin.sum(axis=1, min_count=2).reindex(ix.index).shift().rolling(5).sum()
     risk = ix > ix.rolling(60).mean()
+    stressed = market_stress(ix)
     fin = db.sql("""select stock_code,pub_date,stat_date,roe,yoy_pni,eps_ttm,ocf_ps,gross_margin from fundamentals
         where pub_date >= stat_date order by pub_date,stat_date""").df()
     fin['stat_date'] = pd.to_datetime(fin.stat_date)
@@ -247,14 +332,17 @@ def run():
     factors = db.sql("from adj_factor order by ex_date").df()
     lhb = db.sql(f"""select 代码 stock_code, 上榜日 dt, min(龙虎榜净买额) net
         from '{ROOT}/lhb-*-detail.parquet' group by 1,2 order by dt""").df()
+    if extension is not None:
+        lhb = pd.concat([lhb,extension.leaders],ignore_index=True).sort_values('dt').reset_index(drop=True)
     accounts = {}
     auction = AuctionEvidence()
     coverage = {}
     np.seterr(invalid='ignore', divide='ignore')
-    for year in range(2015, 2027):
+    for year in range(2015, ix.index[-1].year+1):
         dates = ix.index[ix.index.year <= year]
         dates = dates[dates.searchsorted(f'{year}-01-01') - 160:]
-        frame = db.sql(f"""select d.stock_code,d.date,d.open,d.close,d.high,d.low,d.amount,
+        volume_field = 'd.volume,' if getattr(study,'use_volume',False) else ''
+        frame = db.sql(f"""select d.stock_code,d.date,d.open,d.close,d.high,d.low,d.amount,{volume_field}
             v.is_st::float st,v.pe_ttm,v.pb_mrq,v.turn,v.circ_mv from daily d left join valuation v using(stock_code,date)
             where d.date between '{dates[0].date()}' and '{dates[-1].date()}'
             and d.volume>0 and d.open>0 and d.close>0""").df()
@@ -273,14 +361,23 @@ def run():
         low = matrix('low')
         turnover = matrix('turn')
         cap = matrix('circ_mv')
+        if volume_field:
+            shares = matrix('volume')
+            vwap = amt/shares
+            vwap[(vwap<low-.02)|(vwap>high+.02)] = np.nan
+            share_ratio = shares/pd.DataFrame(shares).rolling(20).median().shift().values
         del frame
         if with_sina:
-            stock_net, sector_net, industry = flow_matrices(year,dates,codes)
+            if extension is not None and year>=extension.first_year:
+                stock_net, sector_net, industry = extension.groups(year,dates,codes)
+            else:
+                stock_net, sector_net, industry = flow_matrices(year,dates,codes)
             stage = pd.DataFrame(stock_net).rolling(3).sum().values
         adj = field(factors, 'back_factor', events(factors, 'ex_date', dates, codes, False))
         adj = np.where(np.isnan(adj), 1, adj)
         if with_sina:
             gap, intraday, relturn = session_factors(op,close,adj,turnover)
+            recent_turn = pd.DataFrame(relturn).rolling(5).mean().values
         price = pd.DataFrame(close * adj)
         if with_sina:
             peak = price.values / price.rolling(120).max().shift().values
@@ -297,6 +394,7 @@ def run():
         strength = change.values
         if with_sina:
             residual, drift = market_adjusted(change)
+            downside, max_gain = prior_tails(change)
         advance = np.sum(strength > 0, axis=1) / np.maximum(1,np.isfinite(strength).sum(axis=1))
         ratio = amt / liquid
         f = events(fin, 'pub_date', dates, codes, True)
@@ -345,6 +443,9 @@ def run():
                 buying = stock_net[i-1] > 0
                 leading = sector_net[i-1] > 0
                 sustained = stage[i-1] > 0
+                balanced = downside[i] < .4
+                calm = max_gain[i] < .07
+                paired_flow = buying & leading
                 healthy = (width[day] >= .4) & risk[day]
                 cohort = industry[i-1]
                 peer_return = peer_mean(cohort,month[i])
@@ -401,7 +502,7 @@ def run():
                         ))
                         features[~np.isfinite(features)] = np.nan
                         np.clip(features,-3,3,out=features)
-                        if year <= 2022:
+                        if study is None and year <= 2022:
                             for _, trial, _ in auction.pending:
                                 add_bars(trial.orders)
                                 add_bars(trial.book)
@@ -463,6 +564,55 @@ def run():
                         }
                         rules.extend((name, core if core.any() else mask, liquid[i])
                                      for name, mask in supplements.items())
+                        quiet_core = core if core.any() else supplements['guardQuiet']
+                        fallback = dip & (location > .5) & (ratio[i] < 1) & (rising > .5) & balanced & calm
+                        primary = quiet_core if quiet_core.any() else fallback
+                        if study is not None:
+                            study.step(locals())
+                            continue
+                        pull = dip & (location > .5) & (ratio[i] < 1) & calm
+                        paths = {
+                            'dipControl': primary,
+                            'dipBreadth': pull & balanced & (rising > advance[i-1]),
+                            'dipDefensive': pull & (vol[i] < .025) & (rising > .5),
+                            'dipRotation': pull & (sector_up > .5) & (month[i] > peer_return),
+                            'dipShock': extra & balanced & calm & (rising < .3) & (location > .4),
+                        }
+                        for name, supplement in paths.items():
+                            mask = primary if primary.any() else supplement
+                            rules.extend((name+suffix, mask, liquid[i]) for suffix in ('','Lock','Wide')
+                                         if name+suffix != 'dipControl')
+                        rules.extend((name, primary, liquid[i]) for name in FLOW_REST)
+                        stage_buy = buying & sustained
+                        pair = stage_buy & leading
+                        extension = {
+                            'stagePair': pair,
+                            'pairQuiet': pair & (recent_turn[i] < 1),
+                            'pairAbsorb': pair & (strength[i-1] < 0),
+                            'pairCalm': pair & calm,
+                            'pairSupport': pair & (location > .5),
+                        }
+                        rules.extend((name, primary, liquid[i]) for name in (*PAIR_ORDERS,'dipHigh','stagePairHigh'))
+                        rules.extend((name, primary, liquid[i]) for name in EXIT_RULES)
+                        if quiet_core.any():
+                            rules.extend((name, quiet_core, liquid[i]) for name in ('dipBalance','dipFlow'))
+                        else:
+                            rules.extend([('dipBalance', fallback, liquid[i]),
+                                          ('dipFlow', fallback & paired_flow, liquid[i])])
+                        rest = {
+                            'lowDown': balanced,
+                            'noSpike': calm,
+                            'flowPair': paired_flow,
+                            'qualityRest': balanced & calm & (cash[i] > 0),
+                            'panicOnly': guard,
+                            'repairOnly': quiet_core & (rising >= .15),
+                            'peerRepair': (sector_up > .5) & (month[i] > peer_return),
+                            'steadyRepair': (trend[i] > 0) & (persistence[i] > 0),
+                            'cashRepair': (cash[i] > 0) & (delta[i] > 0),
+                        }
+                        rules.extend((name, quiet_core, liquid[i]) for name in HYBRIDS)
+                        rules.extend((name, core if name.startswith('panic') else quiet_core, liquid[i])
+                                     for name in (*VOL_BIDS,'quietOpenLock','quietOpenRun','quietDay','quietDayLock'))
                         rules.extend([
                             ('reversalRank', reversal, reversal_rank),
                             ('quietRank', quiet_leader, quiet_rank),
@@ -539,6 +689,44 @@ def run():
                         gradual = sound & (trend[i] > .05) & (persistence[i] > 0)
                         path_score = persistence[i] * trend[i] / vol[i]
                         support = (distance[i] >= 0) & (distance[i] < .05)
+                        near_high = sound & (peak[i] >= .9) & (peak[i] <= 1) & (relturn[i] < 1)
+                        continuous = (trend[i] > 0) & (persistence[i] > 0)
+                        peer = sound & continuous & (peer_return > 0) & (month[i] > peer_return)
+                        peer_score = (month[i]-peer_return)/vol[i]
+                        anchor = peer if h == 20 else peer & balanced
+                        cooling = anchor & (relturn[i] < 1) & (fast[i] <= 0)
+                        if study is not None:
+                            study.step(locals())
+                            continue
+                        rules.extend([
+                            ('coolBreadth', cooling & (sector_up > .5), peer_score),
+                            ('coolSupport', cooling & support, peer_score),
+                            ('coolSteady', cooling & (vol[i] < .03), peer_score),
+                            ('coolLeader', cooling, peer_score * persistence[i])])
+                        sized = anchor if h == 60 else cooling
+                        rules.extend((name, cooling & support if name.startswith('support') else sized,
+                                      peer_score) for name in SIZED_RULES)
+                        rules.extend([
+                            ('coolSequence', cooling & (recent_turn[i] < 1), peer_score),
+                            ('coolPause', cooling & (recent_turn[i] >= 1), peer_score),
+                            ('coolRank', cooling & (recent_turn[i] > 0), peer_score / recent_turn[i])])
+                        rules.extend([
+                            ('peerLight', anchor, peer_score),
+                            ('peerRisk', anchor, peer_score),
+                            ('peerCooling', cooling, peer_score),
+                            ('coolingCash', cooling & (cash[i] > 0), peer_score),
+                            ('coolingFlow', cooling & leading, peer_score),
+                            ('peerStableRank', anchor & calm, persistence[i] * peer_score)])
+                        rules.extend((name, peer & condition, peer_score) for name, condition in
+                                     (('balancedPeer',balanced),('calmPeer',calm),('fundedPeer',paired_flow)))
+                        rules.extend([
+                            ('continuousPeer', peer, peer_score),
+                            ('continuousCash', confirmed & continuous & (relturn[i] < 1), path_score),
+                            ('continuousPeak', near_high & confirmed & continuous, peak[i]/vol[i]),
+                            ('peakPeer', near_high & (peer_return > 0) & (month[i] > peer_return),
+                             (month[i]-peer_return)/vol[i]),
+                            ('peakCash', near_high & confirmed, peak[i]/vol[i]),
+                            ('peakStable', near_high & (mom[i] > 0) & risk[day], stability)])
                         rules.extend((name, sound & (peer_return > 0) & (month[i] > peer_return),
                                       (month[i]-peer_return)/vol[i]) for name in ('peerLead','peerLadder'))
                         rules.extend((name, confirmed & (drift[i] > 0) & (trend[i] > 0), drift[i]/vol[i])
@@ -586,7 +774,12 @@ def run():
                         if key not in accounts:
                             accounts[key] = Account(h, BIDS.get(variant), TARGETS.get(variant),
                                                     .002 if window.endswith('stress') else .001,
-                                                    stagger=variant in ('ladder','spread','peerLadder','driftLadder'),
+                                                    stagger=variant in (*SIZED_RULES,*VOLUME_RULES,*PULLBACK_RULES,'ladder','spread','peerLadder','driftLadder',
+                                                                        'peakPeer','peakCash','peakStable',
+                                                                        'continuousPeer','continuousCash','continuousPeak',
+                                                                        'balancedPeer','calmPeer','fundedPeer',
+                                                                        'peerLight','peerRisk','peerCooling','peerStableRank',
+                                                                        'coolingCash','coolingFlow'),
                                                     day_limit=variant in DAY_BIDS,
                                                     adaptive=variant in ADAPTIVE,
                                                     protect=variant in PROTECT)
@@ -594,6 +787,48 @@ def run():
                         add_bars(a.book)
                         add_bars(a.orders)
                         a.step(day_str, bars, picks)
+                        if variant in EXIT_RULES:
+                            if a.day_limit:
+                                allowed = (extension['pairQuiet'] if variant.startswith('quiet') else
+                                           extension['pairAbsorb'] if variant.startswith('absorb') else pair)
+                                a.resting = {c for c in a.orders if allowed[codes.get_loc(c)]}
+                            # Freeze after marking the entry close, before seeing the exit session.
+                            for code, (_,cost,units,mark,_,entry) in a.book.items():
+                                if entry != day_str:
+                                    continue
+                                j = codes.get_loc(code)
+                                inputs = (mark/cost-1, intraday[i,j],location[j],ratio[i,j],stock_net[i-1,j])
+                                gain, reason = exit_plan(variant,*inputs)
+                                a.exit_targets[code] = gain
+                                plans.append((key,code,entry,dates[i-1],*inputs,gain,reason))
+                        if variant in PAIR_ORDERS or variant == 'stagePairHigh':
+                            allowed = extension[variant.removesuffix('High')]
+                            a.resting = {c for c in a.orders if allowed[codes.get_loc(c)]}
+                        if variant in SIZED_RULES:
+                            brake = stressed[day] if variant == 'marketBrake' else not risk[day]
+                            weight = .16 if variant == 'light16' else (.125 if brake else .175)
+                            if variant == 'dualBrake' and stressed[day]:
+                                weight = .10
+                            elif variant == 'trendLight':
+                                weight = .10 if brake else .175
+                            elif variant == 'supportLight':
+                                weight = .15
+                            elif variant == 'supportBrake':
+                                weight = .10 if brake or stressed[day] else .175
+                            a.order_weights = dict.fromkeys(a.orders,weight)
+                        if variant in FLOW_REST:
+                            allowed = stage_buy & leading if 'Pair' in variant else stage_buy
+                            a.resting = {c for c in a.orders if allowed[codes.get_loc(c)]}
+                        if variant in ('peerLight','peerRisk'):
+                            a.order_weights = {c: .175 if variant == 'peerLight' else risk_weight(vol[i,codes.get_loc(c)])
+                                               for c in a.orders}
+                        if variant in HYBRIDS:
+                            allowed = rest[variant.removesuffix('Lock').removesuffix('Run')]
+                            a.resting = {c for c in a.orders if allowed[codes.get_loc(c)]}
+                        if variant in VOL_BIDS:
+                            a.order_bids = {c:volatility_bid(vol[i,codes.get_loc(c)]) for c in a.orders}
+    if study is not None:
+        return coverage
     stats = {k:a.stats() for k,a in accounts.items()}
     selected = {}
     for h in HORIZONS:
@@ -613,6 +848,8 @@ def run():
         report['failedChecks'] = {f'{h}-{v}':failures(stats,h,v)
                                   for h,pool in RESEARCH.items() for v in pool}
         pd.DataFrame(comparison(report)).to_csv(ROOT/'comparison.csv',index=False)
+        pd.DataFrame(plans,columns=['account','code','entry','flowDay','profit','intraday','location',
+                                    'amountRatio','stockNet','targetReturn','reason']).to_csv(ROOT/'exit-plans.csv',index=False)
     for k,a in accounts.items():
         pd.DataFrame(a.trades,columns=['code','signal','buy','sell','age','net']).to_csv(ROOT/f'{k}.csv',index=False)
         pd.DataFrame(a.daily,columns=['day','nav']).to_csv(ROOT/f'{k}-nav.csv',index=False)

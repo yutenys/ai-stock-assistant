@@ -19,6 +19,98 @@ function harness(names, values={}) {
   return context;
 }
 
+test('早盘只复核上一交易日，报价过期、消息不全或大盘失效时不能放行',()=>{
+  const c=harness(['cycleLiveWindow','reviewCycleRow'],{cycleToday:'2026-12-21'});
+  const t=Date.parse('2026-12-21T10:00:00+08:00'),signal='2026-12-18';
+  assert.ok(c.cycleLiveWindow(signal,t));
+  assert.equal(c.cycleLiveWindow('2026-12-17',t),false);
+  assert.equal(c.cycleLiveWindow(signal,t+5*3600000),false);
+  const quote={price:9,tradeDate:c.cycleToday,quoteObservedAt:new Date(t).toISOString()};
+  const market={...quote,breadth:{up:2000,down:2100}};
+  const news={fetchedAt:quote.quoteObservedAt,news:[{title:'测试股份拟减持',publishedAt:'2026-12-21 10:01:00'}]};
+  const row={bid:10,name:'测试股份',code:'600000'};
+  const check=(q=quote,n=news,m=market)=>c.reviewCycleRow(row,signal,q,n,m,t);
+  assert.equal(check().rank,0);
+  assert.equal(check({...quote,price:10}).rank,2);
+  assert.equal(check({...quote,stale:true}).rank,1);
+  assert.equal(check({...quote,quoteObservedAt:new Date(t-121000).toISOString()}).rank,1);
+  assert.equal(check(quote,{...news,errors:['timeout']}).rank,1);
+  assert.equal(check(quote,news,null).rank,1);
+  assert.equal(check(quote,news,{...market,breadth:{up:800,down:4200}}).rank,3);
+  news.news.push({title:'测试股份拟减持',publishedAt:'2026-12-18 18:00:00'});
+  assert.equal(check().rank,4);
+  assert.equal(row.review,undefined);
+});
+
+test('融合策略区分筛选、入选与买入后计划，不泄漏未来目标',()=>{
+  const c=harness(['cycleDiagnostics','cycleDetailHtml','cycleReason'],{
+    cycleLabels:{1:'短线',20:'中线',60:'长线'},escapeHtml:String,yuan:String,
+    cycleSessions:{'2026-12-23':{1:[{model:'shallow',code:'000001',bid:10,flowVote:1,weight:20}]},
+      '2026-12-24':{1:[],20:[],60:[]}},
+    cycleEvidence:{'2026-12-23':{20:['000001']},'2026-12-24':{exits:{'000001':{signal:'2026-12-23',targetPct:2}}}}
+  });
+  const past=c.cycleDetailHtml({code:'000001',cycleDate:'2026-12-23'},{tradeDate:'2026-12-24'},[]);
+  assert.match(past,/前日股板同流入/);
+  assert.match(past,/按限价 100 股需 1000/);
+  assert.match(past,/通过筛选，未进前四/);
+  assert.doesNotMatch(past,/模拟买入 · 信号日/);
+  assert.match(c.cycleDetailHtml({code:'000001'},{tradeDate:'2026-12-25'},[]),/2026-12-24 模拟买入 · 信号日 2026-12-23/);
+});
+
+test('周期诊断只看过去20次开盘，历史信号与最新日线分列',()=>{
+  const c=harness(['cycleDiagnostics','cycleDetailHtml','formatPct'],{
+    cycleLabels:{1:'短线',20:'中线',60:'长线'},cycleSessions:{'2026-12-18':{1:[{code:'000001'}]}},
+    escapeHtml:String,cycleReason:()=> '低开可达 3/20'
+  });
+  const rows=Array.from({length:66},(_,i)=>({date:String(100+i),open:100,close:100}));
+  rows[45].open=95;
+  rows[46].open=99;
+  rows[65].open=98;
+  assert.match(c.cycleDiagnostics(rows)[1],/可达 1\/20/);
+  const historical=c.cycleDetailHtml({code:'000001',cycleDate:'2026-12-18'},{tradeDate:'2026-12-24'},rows);
+  assert.match(historical,/2026-12-18 · 模拟入选/);
+  assert.doesNotMatch(c.cycleDetailHtml({code:'000001'},{tradeDate:'2026-12-24'},rows),/模拟入选/);
+});
+
+test('综合分析保留三个周期的权重，数据不足不显示虚假分数',()=>{
+  const {weights,composite}=require('../lib/composite-analysis');
+  for(const row of Object.values(weights)) assert.equal(row.reduce((a,b)=>a+b,0),100);
+  const context=harness(['compositeHtml'],{escapeHtml:String});
+  const date='2026-12-22';
+  const quote={tradeDate:date,price:22,open:23,low:21,high:24,amount:225000,volume:100,peRatio:25};
+  const analysis={tradeDate:date,observationPhase:{phase:'closed'},ma20:21,volumeRatio:1,
+    entryAssessment:{allowed:true},tradePlan:{rewardRisk:2}};
+  const flow={current:{tradeDate:date,mainNetInflow:-100}};
+  const input={analysis,quote,flow,market:{strong:true},risk:{status:'clear'}};
+  const model=composite(input);
+  assert.equal(model.stage,'兑现压力');
+  assert.equal(model.vwap,22.5);
+  assert.ok(model.scores.短线.score>0);
+  assert.match(context.compositeHtml(model,true),/震荡：21.00/);
+  assert.match(context.compositeHtml(model),/研究分/);
+  for(const invalid of [{...quote,stale:true},{...quote,tradeDate:'2026-12-21'},{}]){
+    const missing=composite({...input,quote:invalid});
+    assert.equal(missing.scores.短线.score,null);
+    assert.equal(missing.net,null);
+    assert.equal(missing.scenarios.length,0);
+  }
+  flow.current.estimated=true;
+  assert.equal(composite(input).net,null);
+  analysis.observationPhase={phase:'intraday',observedAt:'2026-12-22T14:00:00+08:00'};
+  quote.quoteObservedAt='2026-12-22T13:50:00+08:00';
+  assert.equal(composite(input).scores.短线.score,null);
+});
+
+test('分钟净变化按时点做差，不跨午休、不取未来或陈旧资金',()=>{
+  const {minuteEvidence}=require('../lib/composite-analysis');
+  const date='2026-12-22';
+  const flows=['2026-12-21 13:00,1000',date+' 11:30,20',date+' 13:10,-50',date+' 13:15,80',date+' 13:16,900'];
+  const at=t=>minuteEvidence([],flows,date,date+'T'+t+':00+08:00');
+  assert.deepEqual(at('13:15').changes,{5:130});
+  assert.deepEqual(at('13:25').changes,{});
+  assert.deepEqual(at('13:10').changes,{});
+});
+
 test('保存成功提示等待磁盘回执，失败时不误报成功',async()=>{
   const notices=[];
   let complete;
@@ -80,7 +172,7 @@ test('新行情到达后旧分析不能继续作为实时结论',()=>{
 });
 
 test('环境观察卡片使用观察评分并展示当前环境限制',()=>{
-  const context=harness(['recommendationCardHtml'],{recommendationIndustry:()=>'',pctClass:()=>'',badgeClass:()=>'',
+  const context=harness(['recommendationCardHtml','compositeHtml'],{recommendationIndustry:()=>'',pctClass:()=>'',badgeClass:()=>'',
     yuan:String,formatPct:String,escapeHtml:String,recommendationCanslimText:()=>'',recommendationFactorText:()=>''});
   const html=context.recommendationCardHtml({code:'600001',name:'测试',signalScore:80,recommendationTier:'环境观察',
     executionTiming:{summary:'最早买入 2026-09-16；最早卖出 2026-09-17（T+1）'},
@@ -420,7 +512,7 @@ test('行业集中度跳过缺价持仓',()=>{
 });
 
 test('推荐卡片优先使用统一评分快照并明确周期待确认',()=>{
-  const context=harness(['recommendationCardHtml'],{recommendationIndustry:()=>'',pctClass:()=>'',badgeClass:()=>'',
+  const context=harness(['recommendationCardHtml','compositeHtml'],{recommendationIndustry:()=>'',pctClass:()=>'',badgeClass:()=>'',
     yuan:String,formatPct:String,escapeHtml:String,recommendationCanslimText:()=>'',recommendationFactorText:()=>''});
   const html=context.recommendationCardHtml({code:'600001',name:'测试',signalScore:70,scoreCard:{recommendation:82},price:10});
   assert.match(html,/推荐评分 82/);
@@ -653,7 +745,7 @@ test('异动个股严格按政策风控规则展示红紫(已触发)+琥珀(临�
     'escapeHtml','formatNumber','formatPct','yuan','money','metricValue','pctClass',
     'stockBoardBadgeHtml','resolveStockAbnormalMovement','stockAbnormalBadgeHtml',
     'recommendationIndustry','recommendationFactorText','recommendationCanslimText',
-    'badgeClass','horizonBadgeTone','recommendationCardHtml',
+    'badgeClass','horizonBadgeTone','recommendationCardHtml','compositeHtml',
     'stockHoldingPeriod','stockAnalysisScore','stockCanslimScore','scoreBadge','favoriteChangePct',
     'stockTagValues','stockTagsHtml','favoriteIndexes','labelNamesForStock','stockLabelHtml','checked','isShortHorizonOverdue','stockCard',
     'resolveClientModuleLeader','macroModuleLeaderHtml','abnormalMovementDetailHtml'
@@ -753,4 +845,76 @@ test('异动个股严格按政策风控规则展示红紫(已触发)+琥珀(临�
   assert.match(detailAbnormalHtml,/连续3日异常波动/);
   assert.match(detailAbnormalHtml,/盘口量价特征参考（不触发异标）/);
   assert.match(detailAbnormalHtml,/主力大单抢筹/);
+});
+
+test('multiHorizonCardSummaryHtml 与 multiHorizonDetailHtml 渲染三周期计划、ICT/PA 空间R、定仓及 S14 复盘模板',()=>{
+  const {evaluateAllHorizons}=require('../lib/multi-horizon-alpha');
+  const c=harness(['escapeHtml','yuan','formatNumber','multiHorizonCardSummaryHtml','multiHorizonDetailHtml']);
+  // 缺失时返回空字符串，确保零回归
+  assert.equal(c.multiHorizonCardSummaryHtml({code:'000001'}),'');
+  assert.equal(c.multiHorizonDetailHtml({code:'000001'},{analysis:{}}),'');
+
+  const bars=Array.from({length:130},(_,i)=>{
+    const close=Number((10+i*0.005).toFixed(2));
+    return {
+      date:new Date(Date.UTC(2026,4,1+i)).toISOString().slice(0,10),
+      open:Number((close*1.002).toFixed(2)),
+      close,
+      high:Number((close*1.012).toFixed(2)),
+      low:Number((close*0.988).toFixed(2)),
+      volume:35000
+    };
+  });
+  const mh=evaluateAllHorizons({bars,code:'000001',marketStats:{upRatio:0.5}});
+  const cardHtml=c.multiHorizonCardSummaryHtml({code:'000001',multiHorizon:mh});
+  assert.match(cardHtml,/多周期量化/);
+  assert.match(cardHtml,/止盈/);
+  assert.match(cardHtml,/止损/);
+  assert.match(cardHtml,/空间R/);
+
+  const detailHtml=c.multiHorizonDetailHtml({code:'000001'},{analysis:{multiHorizon:mh}});
+  assert.match(detailHtml,/三周期 WFO 量化计划与 ICT\/PA 风险定仓/);
+  assert.match(detailHtml,/短线 T\+5/);
+  assert.match(detailHtml,/中线 T\+15/);
+  assert.match(detailHtml,/长线 T\+60/);
+  assert.match(detailHtml,/成本校正空间 R/);
+  assert.match(detailHtml,/双上限风险定仓/);
+  assert.match(detailHtml,/S14 九行抗偏差复盘计划模板/);
+  assert.match(detailHtml,/1\. 场景 scene/);
+  assert.match(detailHtml,/9\. 行动 nextAction/);
+  assert.match(detailHtml,/减半/);
+
+  // 转义安全检查
+  const xssMh={...mh,regimeLabel:'<script>alert(1)</script>'};
+  const xssHtml=c.multiHorizonDetailHtml({code:'000001'},{analysis:{multiHorizon:xssMh}});
+  assert.ok(!xssHtml.includes('<script>alert(1)</script>'));
+  assert.match(xssHtml,/&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+});
+
+test('unifiedStrategyCardBadgeHtml 与 unifiedStrategyDetailHtml 渲染全策略共识与防XSS',()=>{
+  const {evaluateUnifiedStrategy}=require('../lib/unified-strategy-engine');
+  const c=harness(['escapeHtml','yuan','formatNumber','unifiedStrategyCardBadgeHtml','unifiedStrategyDetailHtml']);
+  assert.equal(c.unifiedStrategyCardBadgeHtml({code:'000001'}),'');
+  assert.equal(c.unifiedStrategyDetailHtml({code:'000001'},{analysis:{}}),'');
+
+  const u=evaluateUnifiedStrategy({
+    code:'603198',
+    name:'迎驾贡酒',
+    cycleMatch:{mid:{code:'603198',name:'迎驾贡酒',price:46.6,bid:47.53,weight:9.5,flowVote:1}},
+    shortRebound:{matched:true,route:'R2',type:'强趋势回踩修复',state:'condition-pending'},
+    composite:{scores:{波段:{score:70}}}
+  });
+  const badge=c.unifiedStrategyCardBadgeHtml({code:'603198',unifiedStrategy:u});
+  assert.match(badge,/统一策略：/);
+  assert.match(badge,/12Y|引擎/);
+
+  const detail=c.unifiedStrategyDetailHtml({code:'603198'},{analysis:{unifiedStrategy:u}});
+  assert.match(detail,/全策略统一研判/);
+  assert.match(detail,/12Y三周期融合/);
+  assert.match(detail,/ICT\/PA风控/);
+  assert.match(detail,/短30%\/中35%\/长35%/);
+
+  const xssDetail=c.unifiedStrategyDetailHtml({code:'603198'},{analysis:{unifiedStrategy:{...u,consensusLabel:'<img src=x onerror=alert(1)>'}}});
+  assert.ok(!xssDetail.includes('<img src=x'));
+  assert.match(xssDetail,/&lt;img src=x onerror=alert\(1\)&gt;/);
 });

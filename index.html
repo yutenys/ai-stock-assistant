@@ -47,30 +47,32 @@
         <section class="market-section"><h3 id="marketFundsTitle">板块主力资金</h3><div id="marketCapitalMeta" class="market-capital-meta"></div><div id="marketFunds"></div><div id="marketActiveStocks" class="market-stocks"></div></section>
         <section class="market-section"><h3>涨跌停</h3><div id="marketLimits"></div></section>
         <section class="market-section market-recommendation-section">
-          <div class="market-recommendation-tabs" role="tablist" aria-label="推荐方案切换">
-            <button id="marketStableTab" class="market-recommendation-tab active" role="tab" aria-selected="true" aria-controls="marketStablePanel">严格推荐 <span id="marketStableCount">0</span></button>
-            <button id="marketWatchTab" class="market-recommendation-tab" role="tab" aria-selected="false" aria-controls="marketWatchPanel">观察候选 <span id="marketWatchCount">0</span></button>
-            <button id="marketMomentumTab" class="market-recommendation-tab" role="tab" aria-selected="false" aria-controls="marketMomentumPanel">强势追踪 <span id="marketMomentumCount">0</span></button>
-            <button id="marketShortReboundTab" class="market-recommendation-tab" role="tab" aria-selected="false" aria-controls="marketShortReboundPanel">短线修复 <span id="marketShortReboundCount">0</span></button>
+          <div class="market-section-title"><div class="cycle-title-group"><h3>三周期选股</h3><button id="openCycleHubBtn" class="small cycle-hub-trigger" type="button" title="在大屏工作台中总览三周期选股与盘中情报">大屏总览</button></div><select id="cycleDate" aria-label="信号日"></select></div>
+          <div class="market-recommendation-tabs" role="tablist" aria-label="持有周期">
+            <button class="market-recommendation-tab" role="tab" data-cycle="1">短线 T+1</button>
+            <button class="market-recommendation-tab" role="tab" data-cycle="20">中线 T+20</button>
+            <button class="market-recommendation-tab" role="tab" data-cycle="60">长线 T+60</button>
           </div>
-          <div id="marketStablePanel" role="tabpanel" aria-labelledby="marketStableTab">
-            <div class="market-section-title"><h3>稳健轮动推荐</h3><button id="addMarketRecommendations" class="small">查看更多</button></div>
-            <div id="marketRecommendationCoverage" class="market-coverage"></div><div id="marketRecommendations"></div>
-          </div>
-          <div id="marketWatchPanel" class="hidden" role="tabpanel" aria-labelledby="marketWatchTab">
-            <div class="market-section-title"><h3>观察候选</h3><button id="addMarketWatchRecommendations" class="small">查看更多</button></div>
-            <div id="marketWatchCoverage" class="market-coverage"></div><div id="marketWatchRecommendations"></div>
-          </div>
-          <div id="marketMomentumPanel" class="hidden" role="tabpanel" aria-labelledby="marketMomentumTab">
-            <div class="market-section-title"><h3>强势追踪推荐</h3><button id="addMarketMomentumRecommendations" class="small">查看更多</button></div>
-            <div id="marketMomentumCoverage" class="market-coverage"></div><div id="marketMomentumRecommendations"></div>
-            <div id="marketDragonWatch"></div>
-          </div>
-          <div id="marketShortReboundPanel" class="hidden" role="tabpanel" aria-labelledby="marketShortReboundTab">
-            <div class="market-section-title"><h3>短线修复精选（影子）</h3><button id="addMarketShortReboundRecommendations" class="small">查看更多</button></div>
-            <div id="marketShortReboundCoverage" class="market-coverage"></div><div id="marketShortReboundRecommendations"></div>
-            <details class="market-candidate-layer"><summary>观察层 <span id="marketShortReboundWatchCount">0</span></summary><div id="marketShortReboundWatchRecommendations"></div></details>
-            <details class="market-candidate-layer"><summary>本轮失效 / 过热 <span id="marketShortReboundHistoryCount">0</span></summary><div id="marketShortReboundHistory"></div></details>
+          <div role="tabpanel" id="cyclePanel">
+            <div class="cycle-toolbar">
+              <div id="cycleStatus" class="market-coverage">读取收盘信号…</div>
+              <button id="addMarketRecommendations" class="small primary" disabled>添加到收藏</button>
+            </div>
+            <details id="morningBrief" class="market-coverage" hidden><summary>09:00 盘前研判</summary><div></div></details>
+            <div id="cycleLivePulseBar" class="cycle-live-pulse-bar hidden" aria-label="盘中情报速览"></div>
+
+
+
+
+
+
+
+
+
+
+
+
+            <div id="cycleRows"></div>
           </div>
         </section>
         <section class="market-section full-market-research">
@@ -86,8 +88,8 @@
 
       <section class="left">
         <div class="toolbar">
-          <div class="toolbar-left">
-            <input id="searchInput" aria-label="线上股票搜索" placeholder="线上股票搜索：名称 / 代码 / 产业 / 状态" />
+          <div class="toolbar-search-row"><input id="searchInput" aria-label="线上股票搜索" placeholder="线上股票搜索：名称 / 代码 / 产业 / 状态" /></div>
+          <div class="toolbar-actions-row"><div class="toolbar-left">
             <button id="refreshAll" class="primary">刷新实际行情</button>
             <button id="cardView">卡牌</button>
             <button id="tableView">列表</button>
@@ -96,6 +98,8 @@
             <button id="openAddPanel" class="primary hidden">一键添加到关注</button>
             <button id="simulationView">模拟持仓</button>
             <button id="reportView">收盘报告</button>
+            <button id="pushHistoryBtn" title="查看所有推送记录、链接与推送正文">推送记录</button>
+            <button id="pushConfigBtn" title="查看与管理微信推送 SendKey">推送配置</button></div>
           </div>
         </div>
 
@@ -164,6 +168,93 @@
           </div>
         </div>
 
+        <div id="pushConfigModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pushConfigTitle">
+          <div class="label-modal push-config-modal">
+            <div class="add-panel-head">
+              <div>
+                <b id="pushConfigTitle">微信推送配置（Server酱）</b>
+                <p>支持 <code>SCT...</code>（Turbo 微信直推）/ <code>sctp...</code>（Turbo3）/ <code>scx-...</code>（Max），保存即刻生效。</p>
+              </div>
+              <button id="closePushConfigModal" class="small">关闭</button>
+            </div>
+
+            <div class="push-global-grid">
+              <label class="push-check"><input type="checkbox" id="pushEnabledToggle" /> 启用自动推送</label>
+              <label class="push-time">推送时间 <input type="time" id="pushScheduleTime" value="09:00" /></label>
+              <label class="push-check"><input type="checkbox" id="pushWeekdaysOnly" /> 仅交易日推送</label>
+              <label class="push-check"><input type="checkbox" id="pushAutoFavorites" /> 推股自动汇总至日期关注标签（YYYYMMDD推送）</label>
+            </div>
+
+            <div class="push-section-head">
+              <b>已配置 SendKey（<span id="pushSendKeyCount">0</span>）</b>
+              <small>修改、新增、删除或启停后立即写入本地配置并生效</small>
+            </div>
+            <div id="pushSendKeyList" class="push-key-list"></div>
+
+            <div id="pushKeyFormBox" class="push-key-form">
+              <div class="push-section-head">
+                <b id="pushKeyFormTitle">新增 SendKey</b>
+              </div>
+              <div class="push-form-row">
+                <input id="pushKeyNameInput" placeholder="备注名称，如：我的微信" maxlength="40" />
+                <input id="pushKeyValueInput" placeholder="输入 SendKey（SCT... / sctp... / scx-...）" autocomplete="off" spellcheck="false" />
+              </div>
+              <div class="push-form-actions">
+                <button id="submitPushKeyBtn" class="primary">新增并生效</button>
+                <button id="cancelPushKeyEditBtn" class="hidden">取消编辑</button>
+              </div>
+            </div>
+
+            <div id="pushConfigStatus" class="push-config-status hidden"></div>
+          </div>
+        </div>
+
+        <div id="pushHistoryModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="pushHistoryTitle">
+          <div class="label-modal push-history-modal">
+            <div class="add-panel-head">
+              <div>
+                <b id="pushHistoryTitle">推送记录</b>
+                <p id="pushHistoryMeta">查看每日推股与测试推送记录，支持一键复制链接或在软件内直接阅读完整内容。</p>
+              </div>
+              <div class="push-history-head-actions">
+                <button id="refreshPushHistoryBtn" class="small" type="button">刷新</button>
+                <button id="closePushHistoryModal" class="small" type="button">关闭</button>
+              </div>
+            </div>
+            <div class="hub-toolbar">
+              <div class="hub-pills">
+                <button type="button" class="hub-pill active" data-ph-filter="all">全部</button>
+                <button type="button" class="hub-pill" data-ph-filter="sent">已发送</button>
+                <button type="button" class="hub-pill" data-ph-filter="failed">失败</button>
+              </div>
+              <input id="pushHistorySearch" class="hub-search" placeholder="搜索标题 / 日期 / 股票代码" />
+            </div>
+            <div class="push-history-split">
+              <aside id="pushHistoryList" class="push-history-list"></aside>
+              <section id="pushHistoryViewer" class="push-history-viewer"></section>
+            </div>
+          </div>
+        </div>
+
+        <div id="cycleHubModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="cycleHubTitle">
+          <div class="label-modal cycle-hub-modal">
+            <div class="add-panel-head cycle-hub-head">
+              <div>
+                <b id="cycleHubTitle">三周期选股与盘中情报工作台</b>
+                <p id="cycleHubMeta">并排对比短/中/长周期信号，快速筛选盘前公告、开盘回看与实时异动。</p>
+              </div>
+              <button id="closeCycleHubModal" class="small" type="button">关闭</button>
+            </div>
+            <div class="cycle-hub-tabs" role="tablist" aria-label="工作台视图">
+              <button type="button" class="hub-tab active" role="tab" data-hub-tab="cycles" aria-selected="true">三周期并排</button>
+              <button type="button" class="hub-tab" role="tab" data-hub-tab="notice" aria-selected="false">盘前公告</button>
+              <button type="button" class="hub-tab" role="tab" data-hub-tab="opening" aria-selected="false">开盘回看</button>
+              <button type="button" class="hub-tab" role="tab" data-hub-tab="watch" aria-selected="false">今日实时</button>
+            </div>
+            <div id="cycleHubBody" class="cycle-hub-body"></div>
+          </div>
+        </div>
+
         <div id="detailPanel" class="detail-panel hidden"></div>
         <div id="stockContainer"></div>
       </section>
@@ -171,7 +262,12 @@
       <aside class="right card">
         <div class="label-head">
           <h2>关注标签</h2>
+          <button id="manageLabels" class="small">批量删除</button>
           <button id="refreshLabel" class="primary small">刷新</button>
+          <div id="bulkLabelActions" class="hidden">
+            <label><input type="checkbox" id="selectAllLabels"> 全选</label>
+            <button id="deleteLabels" class="small danger" disabled>删除选中（0）</button>
+          </div>
         </div>
         <div id="labelList" class="label-list"></div>
 
@@ -204,6 +300,7 @@
   </div>
   <button id="backToTop" class="back-to-top" type="button" title="回到顶部" aria-label="回到顶部">↑</button>
   <script src="lib/trade-time.js"></script>
+  <script src="lib/push-favorites-inbox.js"></script>
   <script src="renderer.js"></script>
 </body>
 </html>

@@ -7,12 +7,195 @@ import pandas as pd
 
 sys.path.insert(0, 'scripts')
 from cycle_account import Account, fee
+from audit_cycle_frequency import describe, matched, payoff, improvements, frequency_checks, validation
 from auction_evidence import AuctionEvidence, setup_groups
-from replay_cycles import (ROOT, events, choose, failures, research_windows, path_factors,
-                           financial_momentum, session_factors, peer_mean, market_adjusted)
+from replay_cycles import (ROOT, events, choose, failures, research_windows, path_factors, volatility_bid,
+                           financial_momentum, session_factors, peer_mean, market_adjusted, prior_tails, risk_weight,
+                           market_stress, TARGETS, DAY_BIDS, exit_plan, EXIT_RULES)
 
 
 class TestCycles(unittest.TestCase):
+    def test_open_exit_ignores_later_high_and_close(self):
+        def simulate(high, close):
+            a = Account(1,target=.015)
+            bars = {'000001':(10,9.9,1,10,0,10)}
+            a.step('2025-01-02',bars,list(bars))
+            a.step('2025-01-03',bars,[])
+            self.assertFalse(a.trades)
+            a.exit_targets['000001'] = None
+            a.step('2025-01-06',{'000001':(9.8,close,1,9.9,0,high)},[])
+            self.assertFalse(a.exit_targets)
+            return a.trades[0][-1]
+        self.assertEqual(simulate(10.8,10.7),simulate(9.9,9.5))
+
+    def test_tier_votes_do_not_turn_missing_flow_into_support(self):
+        self.assertEqual(exit_plan('stageTier',.01,.02,.7,.8,100),(.02,'strength'))
+        self.assertEqual(exit_plan('stageTier',.01,.02,.7,.8,-100),(.015,'base'))
+        self.assertEqual(exit_plan('stageTier',.01,.02,.7,2,np.nan),(.015,'missing'))
+        self.assertEqual(exit_plan('stageTier',-.01,.02,.7,2,100),(.015,'base'))
+        self.assertEqual(exit_plan('stageTier',-.01,-.02,.2,2,-100),(.01,'pressure'))
+        self.assertEqual(exit_plan('stageTrail',-.01,-.02,.2,2,-100),(.015,'base'))
+
+    def test_dynamic_exit_needs_all_three_confirmations(self):
+        strong = [.03,.02,.8,1.5,100]
+        weak = [-.02,-.01,.2,1.5,-100]
+        self.assertAlmostEqual(exit_plan('dipBoth',*strong)[0],.035)
+        self.assertEqual(exit_plan('dipBoth',*weak),(.008,'pressure'))
+        self.assertEqual(exit_plan('dipExtend',*weak),(.015,'base'))
+        self.assertEqual(exit_plan('dipReduce',*strong),(.015,'base'))
+        for i in range(5):
+            missing = strong.copy()
+            missing[i] = np.nan
+            self.assertEqual(exit_plan('dipBoth',*missing),(.015,'missing'))
+        for v,flow in ((.5,100),(5,100),(2,-100)):
+            self.assertEqual(exit_plan('dipBoth',*strong[:3],v,flow)[0],.015)
+
+    def test_exit_order_expires_on_sale(self):
+        a = Account(1,target=.015)
+        bars = {'000001':(10,10,1,10,0,10.25)}
+        a.step('2025-01-02',bars,list(bars))
+        a.step('2025-01-03',bars,[])
+        a.exit_targets['000001'] = .04
+        a.step('2025-01-06',bars,[])
+        self.assertLess(a.trades[0][-1],0)
+        self.assertFalse(a.exit_targets)
+
+    @unittest.skipUnless((ROOT/'exit-plans.csv').exists(),'requires historical exit plans')
+    def test_exit_plan_ledger(self):
+        plans = pd.read_csv(ROOT/'exit-plans.csv')
+        stats = json.loads((ROOT/'results.json').read_text())['stats']
+        self.assertFalse(plans.duplicated(['account','code','entry']).any())
+        self.assertTrue((plans.flowDay < plans.entry).all())
+        counts = plans.account.value_counts()
+        for key,row in stats.items():
+            if key.split('-')[-1] in EXIT_RULES:
+                self.assertEqual(counts.get(key,0), row['entries'])
+        for r in plans.itertuples():
+            target, reason = exit_plan(r.account,r.profit,r.intraday,r.location,r.amountRatio,r.stockNet)
+            self.assertAlmostEqual(target,r.targetReturn)
+            self.assertEqual(reason,r.reason)
+
+    def test_volatility_brake_has_no_lookahead(self):
+        index = pd.Series([100.]*145 + [112.,105.])
+        risk = market_stress(index)
+        self.assertTrue(risk.iloc[139])
+        self.assertFalse(risk.iloc[144])
+        self.assertTrue(risk.iloc[145])
+        pd.testing.assert_series_equal(risk.iloc[:145],market_stress(index.iloc[:145]))
+
+    def test_short_targets_do_not_change_entry_limit(self):
+        for name in ('pairQuiet','pairAbsorb','pairCalm','pairSupport'):
+            self.assertEqual(TARGETS[name],.015)
+            self.assertEqual(TARGETS[name+'High'],.02)
+            self.assertEqual(DAY_BIDS[name],DAY_BIDS[name+'High'])
+        self.assertNotIn('dipHigh',DAY_BIDS)
+
+    def test_drawdown_check_is_per_window_and_strict(self):
+        stats = {}
+        for w in ('all','stress','test','teststress','trailing','trailingstress'):
+            stats[w+'-60-peerLight'] = dict(netPct=60,drawdownPct=-20)
+            stats[w+'-60-test'] = dict(netPct=60,drawdownPct=-20 if w=='test' else -19)
+        report = dict(stats=stats,failedChecks={'60-test':['teststress:sample']})
+        issues = {r['window']:r['failed'] for r in validation(report,[]) if r['failed']}
+        self.assertEqual(issues,{'test':'drawdown','teststress':'sample'})
+
+    def test_exit_improvements_cannot_mask_loss_on_added_days(self):
+        row = dict(notImproved='',addedMeanPct=.5,extraMeanPct=-.2)
+        stats = dict(timelyWins=7,entries=10)
+        self.assertEqual(frequency_checks(row,stats),'addedDays')
+        row['extraMeanPct'] = .2
+        self.assertEqual(frequency_checks(row,stats),'')
+        self.assertEqual(frequency_checks(row,dict(stats,entries=11)),'winRate')
+        row['addedMeanPct'] = None
+        self.assertEqual(frequency_checks(row,stats),'addedTrades')
+
+    def test_risk_budget_is_capped_and_only_applies_to_pending_entry(self):
+        self.assertEqual(risk_weight(.01),.2)
+        self.assertEqual(risk_weight(.05),.1)
+        self.assertEqual(risk_weight(np.nan),0)
+        self.assertEqual(risk_weight(0),0)
+        a = Account(20,slip=0)
+        bars = {c:(10,10,1,10,0) for c in ('000001','000002')}
+        a.step('2025-01-02',bars,['000001'])
+        a.order_weights = {'000001':risk_weight(.05),'000002':0}
+        a.step('2025-01-03',bars,['000002'])
+        self.assertFalse(a.order_weights)
+        a.step('2025-01-06',bars,[])
+        self.assertEqual(a.book['000001'][2],1000)
+        self.assertEqual(a.book['000002'][2],1900)
+
+    def test_more_trades_do_not_override_worse_or_unknown_payoff(self):
+        base = dict(days=26,closedMeanPct=1.4,payoff=.8,openCount=0)
+        better = dict(days=30,closedMeanPct=1.5,payoff=.9,openCount=0)
+        self.assertEqual(improvements(better,base),'')
+        for value in (None,.7,.8):
+            self.assertEqual(improvements(dict(better,payoff=value),base),'payoff')
+        self.assertEqual(improvements(dict(better,openCount=1),base),'open')
+
+    def test_payoff_and_same_day_substitution(self):
+        old = [dict(code=c,buy='D',net='.01') for c in ('A','B')]
+        new = [old[0],dict(code='C',buy='D',net='-.02'),dict(code='B',buy='E',net='.06')]
+        self.assertEqual(matched(new,old),dict(payoff=1.75,addedTrades=2,removedTrades=1,
+                                               addedMeanPct=2,addedPayoff=3))
+        self.assertIsNone(payoff(old))
+        self.assertIsNone(payoff([]))
+
+    def test_risk_window_ignores_signal_shock_and_incomplete_history(self):
+        data = pd.DataFrame({'a':[.02,-.01]*10+[.2,.1], 'b':[0.]*22})
+        down, peak = prior_tails(data)
+        self.assertAlmostEqual(down[20,0],.2)
+        self.assertAlmostEqual(peak[20,0],.02)
+        self.assertAlmostEqual(peak[21,0],.2)
+        self.assertTrue(np.isnan(down[20,1]))
+        data.loc[1,'a'] = np.nan
+        self.assertTrue(all(np.isnan(x[20,0]) for x in prior_tails(data)))
+
+    def test_frequency_counts_new_dates_not_same_day_fills(self):
+        trades = [dict(buy='A',net='.04'),dict(buy='B',net='-.02'),dict(buy='B',net='.01')]
+        self.assertEqual(describe(trades,{'A','C'}),
+                         dict(closedMeanPct=1,addedClosedDays=1,lostClosedDays=1,
+                              extraClosed=2,extraMeanPct=-.5))
+        self.assertIsNone(describe([],set())['closedMeanPct'])
+
+    def test_selective_resting_keeps_opening_fills_and_expires(self):
+        a = Account(1,bid=.99,day_limit=True)
+        bars = {c:(10,10,1,10,0,10,9.8) for c in ('000001','000002','000003')}
+        bars['000003'] = (9.8,10,1,10,0,10,9.8)
+        a.step('2025-01-02',bars,list(bars))
+        a.resting = {'000002'}
+        a.step('2025-01-03',bars,['000001'])
+        self.assertEqual(set(a.book),{'000002','000003'})
+        self.assertIsNone(a.resting)
+        a.resting = set()
+        a.step('2025-01-06',bars,[])
+        self.assertEqual(a.stats()['entries'],2)
+        self.assertEqual(a.stats()['entryDays'],1)
+
+    def test_volatility_order_prices_are_distinct_and_expire(self):
+        self.assertAlmostEqual(volatility_bid(.005),.99)
+        self.assertAlmostEqual(volatility_bid(.04),.97)
+        self.assertAlmostEqual(volatility_bid(.08),.96)
+        a = Account(1,bid=.99,day_limit=True)
+        bars = {c:(10,10,1,10,0,10,9.8) for c in ('000001','000002')}
+        a.step('2025-01-02',bars,list(bars))
+        a.order_bids = {'000001':volatility_bid(.04),'000002':volatility_bid(.01)}
+        a.step('2025-01-03',bars,['000001'])
+        self.assertEqual(list(a.book),['000002'])
+        self.assertEqual(a.order_bids,{})
+        a.step('2025-01-06',bars,[])
+        self.assertEqual(list(a.book),['000001'])
+
+    def test_profit_orders_use_entry_close_and_require_trade_through(self):
+        def replay(high, **policy):
+            a = Account(1,target=.01,**policy)
+            a.step('2025-01-02',{},['000001'])
+            a.step('2025-01-03',{'000001':(10,10.4,1,10,0,10.5)},[])
+            a.step('2025-01-06',{'000001':(10,9.9,1,10.4,0,high)},[])
+            return a.trades[0][-1]
+        self.assertLess(replay(10.4,adaptive=True),0)
+        self.assertGreater(replay(10.4,protect=True),.02)
+        self.assertGreater(replay(10.6,adaptive=True),.04)
+
     def test_peer_mean_excludes_self_unknown_and_missing(self):
         groups = np.array([1,1,1,1,2,0,0,0])
         vals = np.array([0.,1.,1.,np.nan,1.,0.,1.,1.])

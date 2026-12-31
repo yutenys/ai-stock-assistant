@@ -14,6 +14,38 @@ const {atomicWriteJson, readJsonWithBackup, ResearchJobStore, StockHistoryStore}
 const {UserStateStore,hydrateUserState} = require('./lib/user-state-store');
 const {selectHistorySource} = require('./lib/history-source-selection');
 const {evaluateShortRebound, mergeShortReboundLifecycle} = require('./lib/short-rebound');
+const {evaluateShortT1Alpha, classifyShortT1Regime} = require('./lib/short-t1-alpha');
+const {evaluateAllHorizons} = require('./lib/multi-horizon-alpha');
+const {evaluateUnifiedStrategy} = require('./lib/unified-strategy-engine');
+
+let _unifiedCycleCache = { file: '', mtimeMs: -1, signalDate: '', byCode: new Map() };
+function readLatestCycleSignalsForUnified() {
+  try {
+    const file = path.join(dataRootPath(), 'cache', 'cycle-signals.json');
+    if (!fs.existsSync(file)) return _unifiedCycleCache;
+    const stat = fs.statSync(file);
+    if (_unifiedCycleCache.file === file && _unifiedCycleCache.mtimeMs === stat.mtimeMs) {
+      return _unifiedCycleCache;
+    }
+    const cs = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const signalDate = cs?.date || '';
+    const session = cs?.sessions?.[signalDate] || {};
+    const byCode = new Map();
+    const mapKey = { '1': 'short', '20': 'mid', '60': 'long' };
+    for (const [ck, hk] of Object.entries(mapKey)) {
+      for (const row of (session[ck] || [])) {
+        const c = String(row?.code || '').slice(-6);
+        if (!c) continue;
+        if (!byCode.has(c)) byCode.set(c, {});
+        byCode.get(c)[hk] = row;
+      }
+    }
+    _unifiedCycleCache = { file, mtimeMs: stat.mtimeMs, signalDate, byCode };
+    return _unifiedCycleCache;
+  } catch {
+    return { file: '', mtimeMs: -1, signalDate: '', byCode: new Map() };
+  }
+}
 const {selectShortReboundCandidates} = require('./lib/short-rebound-selection');
 const {filterPointInTimeRows,analyzePricePath,assessRequestedRange,buildCoverageMatrix,markDuplicateSectorCapital} = require('./lib/market-factor-evidence');
 const {
@@ -1930,6 +1962,7 @@ function normalizeSectorCapitalRows(rows, boardType, host, fetchedAt = new Date(
     return {
     code:String(row.f12 || ''),
     name:normalizeSectorCapitalName(row.f14),
+    originalName:String(row.f14 || '').trim(),
     boardType,
     price:finiteNumber(row.f2),
     changePct:finiteNumber(row.f3),
@@ -2036,6 +2069,12 @@ async function fetchSectorCapitalFlow(force = false, priorityNames = []) {
   }
   const rows = [...byCode.values()];
   const rankByType = type => rows.filter(item => item.boardType === type).sort((a, b) => Number(b.mainNetInflow) - Number(a.mainNetInflow));
+  const closeClock=chinaClockParts();
+  if(closeClock.hour>=15 && isTradingDay(closeClock.date)===true){
+    const key='sector-close-'+closeClock.date;
+    const archive=require('./lib/sector-close').collectSectorClose(rows,closeClock.date,readDiskCache(key) || {});
+    if(archive) writeDiskCache(key,archive);
+  }
   for (const type of ['industry', 'concept']) rankByType(type).forEach((item, index) => { item.capitalRank = index + 1; });
   const memberBoards = selectSectorMemberBoards(rows,20,{priorityNames});
   const memberResults = await settleWithConcurrency(memberBoards, 5, board => fetchSectorBoardMemberCodes(board, force));
@@ -4233,6 +4272,8 @@ function recommendationDataConfidence(item) {
   };
 }
 
+const {composite, minuteEvidence} = require('./lib/composite-analysis');
+
 function assessRecommendationHorizons(item) {
   const technical = finiteNumber(item?.technicalScore ?? item?.analysis?.score) ?? 50;
   const profile = item?.rotationProfiles?.find(row => !row.capitalStale) || item?.rotationProfiles?.[0];
@@ -4747,6 +4788,7 @@ function buildRecommendationLedgerEntry(result) {
     momentumRecommendations:[...(result?.momentumRecommendations || []),...(result?.planTracking || []).filter(row=>row.track === 'B')].map(item => compact(item, 'B')),
     shortReboundCandidates:(result?.shortReboundCandidates || []).map(item => ({...compact(item, 'R'),
       shortRebound:item.shortRebound,shortReboundSelection:item.shortReboundSelection,
+      shortT1Alpha:item.shortT1Alpha || item.shortRebound?.t1Alpha || null,
       shadowOnly:true,entryPermission:'shadow-only',triggeredAt:'',
       triggerEvent:null,researchEntryEligible:false,strategyDecision:item.strategyDecision
         ? {...item.strategyDecision,entryPermission:'shadow-only',actionStatus:'shadow-only'} : null})),
@@ -7099,6 +7141,16 @@ async function buildMarketRecommendations(marketQuotes, force = false, outcomePr
   const rotationScreened = selectRotationPriorityCandidates(scored, marketAssessmentContext.sectors, {limit:48, perSector:4, sectorLimit:12});
   const momentumScreened = scored.filter(item => item.momentumDecision?.passed)
     .sort((a, b) => Number(b.momentumDecision.score) - Number(a.momentumDecision.score)).slice(0, 30);
+  const t1BreadthUp = Number(marketAssessmentContext.breadth?.up || 0);
+  const t1BreadthDown = Number(marketAssessmentContext.breadth?.down || 0);
+  const t1BreadthTotal = t1BreadthUp + t1BreadthDown;
+  const shortT1MarketStats = t1BreadthTotal > 0 ? {
+    upRatio: t1BreadthUp / t1BreadthTotal,
+    limitUpRatio: marketQuotes?.length ? Number(marketContext?.limits?.limitUpCount || 0) / marketQuotes.length : 0,
+    limitDownRatio: marketQuotes?.length ? Number(marketContext?.limits?.limitDownCount || 0) / marketQuotes.length : 0,
+    avgRet: marketQuotes?.length ? marketQuotes.reduce((s, q) => s + (finiteNumber(q.changePct) || 0), 0) / marketQuotes.length / 100 : 0
+  } : null;
+  const shortT1Regime = classifyShortT1Regime(shortT1MarketStats || {});
   const shortReboundScreened = scored.filter(item => item.amount >= 3e7 && item.changePct >= -6 && item.changePct < 8
     && (item.turnoverRate == null || item.turnoverRate <= 20)
     && (item.snapshotVolumeRatio == null || item.snapshotVolumeRatio <= 4))
@@ -7155,10 +7207,12 @@ async function buildMarketRecommendations(marketQuotes, force = false, outcomePr
       });
       item.momentumDecision = momentumRecommendationDecision(item);
       item.shortRebound = evaluateShortRebound({bars:history, quote:item, analysis, observationPhase,
+        marketStats:shortT1MarketStats,
         observedAt:item.quoteObservedAt || item.fetchedAt || new Date().toISOString()});
+      item.shortT1Alpha = item.shortRebound?.t1Alpha || null;
       const expectedFundDates = history.filter(row => observationPhase.phase !== 'intraday' || row.date < analysis.tradeDate)
         .map(row => row.date).slice(-10);
-      return { ...item, recentBars: history.slice(-10), policyHistoryBars: history.slice(-36), expectedFundDates, estimatedFundFlow: estimateFundFlowFromHistory(history, 10), reboundQuality: assessReboundQuality(item), breakoutQuality: assessBreakoutQuality(item) };
+      return { ...item, recentBars: history.slice(-10), policyHistoryBars: history.slice(-36), expectedFundDates, shortT1HistoryBars: history.slice(-125), estimatedFundFlow: estimateFundFlowFromHistory(history, 10), reboundQuality: assessReboundQuality(item), breakoutQuality: assessBreakoutQuality(item) };
   });
   historyResults.forEach(result => {
     if (result.status === 'fulfilled' && result.value) analyzed.push(result.value);
@@ -7258,7 +7312,44 @@ async function buildMarketRecommendations(marketQuotes, force = false, outcomePr
       indices: marketAssessmentContext.indices
     });
     const moduleLeaderProfile = evaluateStockModuleAndLeader(item, marketAssessmentContext.sectors);
-    item = { ...item, abnormalMovement, moduleLeaderProfile };
+    const shortT1Alpha = item.shortT1HistoryBars?.length >= 61
+      ? evaluateShortT1Alpha({
+        bars: item.shortT1HistoryBars,
+        code: item.code,
+        quote: item,
+        marketStats: shortT1MarketStats,
+        fundFlow: fundFlowPeriod?.current ? { ...fundFlowPeriod.current, estimated: Boolean(fundFlowPeriod.estimated || fundFlowPeriod.current.estimated) } : null,
+        news: newsContext?.signal ? { signal: newsContext.signal, sentiment: newsContext.signal } : null
+      })
+      : (item.shortT1Alpha || item.shortRebound?.t1Alpha || null);
+    const multiHorizon = item.shortT1HistoryBars?.length >= 61
+      ? evaluateAllHorizons({
+        bars: item.shortT1HistoryBars,
+        code: item.code,
+        quote: item,
+        marketStats: shortT1MarketStats,
+        fundFlow: fundFlowPeriod?.current ? { ...fundFlowPeriod.current, estimated: Boolean(fundFlowPeriod.estimated || fundFlowPeriod.current.estimated) } : null,
+        news: newsContext?.signal ? { signal: newsContext.signal, sentiment: newsContext.signal } : null
+      })
+      : null;
+    const unifiedCycle = readLatestCycleSignalsForUnified();
+    const unifiedStrategy = evaluateUnifiedStrategy({
+      code: item.code,
+      name: item.name,
+      quote: item,
+      marketStats: shortT1MarketStats,
+      cycleMatch: unifiedCycle.byCode.get(String(item.code || '').slice(-6)) || {},
+      multiHorizon,
+      shortRebound: item.shortRebound,
+      strategyEvaluations: item.strategyEvaluations,
+      composite: item.composite,
+      abnormalMovement,
+      moduleLeaderProfile,
+      fundFlow: fundFlowPeriod?.current ? { ...fundFlowPeriod.current, estimated: Boolean(fundFlowPeriod.estimated || fundFlowPeriod.current.estimated) } : null,
+      news: newsContext?.signal ? { signal: newsContext.signal, sentiment: newsContext.signal } : null,
+      riskProfile: item.riskProfile
+    });
+    item = { ...item, abnormalMovement, moduleLeaderProfile, shortT1Alpha, multiHorizon, unifiedStrategy };
     const factorAnalysis = evaluateRecommendationFactors(item, factorContext, newsContext, financialAnalysis);
     const canslim = buildCanslimFromFactors(factorAnalysis);
     const sectorDescription = factorAnalysis.sectorProfile
@@ -7304,11 +7395,15 @@ async function buildMarketRecommendations(marketQuotes, force = false, outcomePr
     if (outcomeCalibration.familyStats || outcomeCalibration.technicalStats) reason += ` 本地推荐复盘：${outcomeCalibration.summary}，本次评分${totalOutcomeAdjustment >= 0 ? '+' : ''}${totalOutcomeAdjustment}分。`;
     if (strategyRiskAdjustment) reason += ` 最近成熟推荐整体处于回撤，额外降低${Math.abs(strategyRiskAdjustment)}分。`;
     if (overseasRiskAdjustment) reason += ` ${marketAssessmentContext.overseas.summary}，海外风险降低${Math.abs(overseasRiskAdjustment)}分。`;
-    const { estimatedFundFlow: _estimatedFundFlow, recentBars: _recentBars, ...publicItem } = item;
+    const { estimatedFundFlow: _estimatedFundFlow, recentBars: _recentBars, shortT1HistoryBars: _shortT1HistoryBars, ...publicItem } = item;
     return attachRecommendationMetadata({
       ...publicItem,
       abnormalMovement,
       moduleLeaderProfile,
+      shortT1Alpha,
+      shortT1Regime,
+      multiHorizon,
+      unifiedStrategy,
       analysis:entryAnalysis,
       verdict,
       signal,
@@ -7455,6 +7550,13 @@ async function buildMarketRecommendations(marketQuotes, force = false, outcomePr
     if (decision.status === 'unverified') riskUnverifiedIncluded++;
     if (decision.item) riskApprovedRecommendations.push(decision.item);
   });
+  for (const row of riskApprovedRecommendations) {
+    const ctx = row.recommendationContext;
+    row.composite = composite({analysis:row.analysis, quote:row, sector:row.rotationProfiles?.[0],
+      market:assessMarketEnvironment(marketAssessmentContext), risk:row.riskProfile,
+      news:ctx?.news?.latestPublishedAt ? ctx.news : null,
+      financial:row.financialAnalysis,flow:row.fundFlowPeriod});
+  }
   const stableQualityCodes = new Set(stableQualityRecommendations.map(item => item.code));
   const stableRiskApprovedRecommendations = riskApprovedRecommendations.filter(item => stableQualityCodes.has(item.code));
   const strictRiskApprovedRecommendations = stableRiskApprovedRecommendations.filter(recommendationPassesOutcomeGate);
@@ -7969,6 +8071,8 @@ async function fetchMarketOverview(force = false, favoriteOutcomes = [], onProgr
     result.weakSectors = (result.weakSectors || []).map(row => ({...row,
       themeRegime:themeByKey.get(`${row.boardType}:${row.code || row.name}`) || null}));
     result.marketCapitalFlow = computeMarketCapitalFlow(result.sectors, outcomeQuotes, result.indices || [], result.turnover);
+    result.intradayWatch = require('./lib/intraday-watch').watchlist(outcomeQuotes,
+      result.sectors.filter(s=>hasDirectSectorFlow(s,result.tradeDate)));
     const sentimentPreviousDays = rotationHistory
       .filter(row => row?.tradeDate && row.tradeDate < result.tradeDate && row.breadth)
       .sort((a, b) => String(b.tradeDate).localeCompare(String(a.tradeDate)))
@@ -10462,6 +10566,8 @@ function analyzeHistory(history, options = {}) {
     tradeDate:latest.date, latestPrice:roundMetric(latest.close), trendPhase:phase, periodReturn:periodReturn === null ? null : roundMetric(periodReturn), trendBrief, observationPhase,
     summary: `${summary} 趋势持续性：${trendContinuation.summary}。 长周期：${pathMetrics.summary}。`, trendContinuation, pathMetrics,
     ma5: roundMetric(ma5), ma10: roundMetric(ma10), ma20: roundMetric(ma20), ma30: roundMetric(ma30), ma60: roundMetric(ma60), maAlignment,
+    ma120:closes.length>=120 ? roundMetric(ma(120)) : null,
+    ma250:history.length>=250 ? roundMetric(average(history.slice(-250).map(r=>r.close))) : null,
     rsi14: roundMetric(rsi14, 1), rangeLow: roundMetric(rangeLow), rangeHigh: roundMetric(rangeHigh),
     return5: roundMetric(return5), return20: roundMetric(return20), return60: roundMetric(percentageReturn(rows, 60)),
     volume, volumeRatio: volumeRatio === null ? null : roundMetric(volumeRatio),
@@ -10696,6 +10802,52 @@ function buildStockDiagnosis({
   };
 }
 
+async function detailMinutes(code) {
+  const symbol = marketPrefixOf(code)+code;
+  const secid = (symbol.startsWith('sh')?'1.':'0.')+code;
+  const minutePath = '/api/qt/stock/fflow/kline/get?secid='+secid+'&fields1=f1,f2,f3&fields2=f51,f52,f53,f54,f55,f56&klt=1&lmt=0';
+  async function loadFlow(prefix) {
+    const {data} = JSON.parse(await requestText('https://push2.eastmoney.com'+prefix+minutePath,1500));
+    if (data?.code!==code || !Array.isArray(data.klines) || !data.klines.length) throw new Error('分钟资金缺失');
+    return data.klines;
+  }
+  async function loadPrices(){
+    const today=currentChinaDate().replaceAll('-','');
+    for(const period of ['minute','day']){
+      const response=await requestText('https://web.ifzq.gtimg.cn/appstock/app/'+period+'/query?code='+symbol,2500)
+        .then(JSON.parse).catch(()=>null);
+      const data=response?.data?.[symbol]?.data;
+      const row=Array.isArray(data)?data.find(item=>item.date===today):data;
+      if(row?.date===today && Array.isArray(row.data) && row.data.length) return row;
+    }
+    return null;
+  }
+  const [price,flow] = await Promise.allSettled([
+    loadPrices(),
+    loadFlow('/webguest').catch(()=>loadFlow(''))
+  ]);
+  const p = price.value;
+  if(isMainThread && flow.value?.length){
+    require('./lib/minute-observations').archive(dataRootPath(),code,flow.value,Date.now(),p)
+      .catch(err=>appendLogLine({type:'error',action:'minute_archive_failed',message:err.message,detail:{code}}));
+  }
+  return {prices:p,flows:flow.value};
+}
+
+async function detailCapitalWindows(code, dates) {
+  if (!dates.length) return {};
+  const endDate = dates.at(-1);
+  const coverage = await getFundFlowHistoryStore().query({code,startDate:dates[0],endDate,expectedDates:dates});
+  const rows = new Map(coverage.finalDailyRows.map(r=>[r.tradeDate,r]));
+  const result = {endDate};
+  for (const n of [3,5,10,20,60]) {
+    const block = dates.slice(-n).map(d=>rows.get(d));
+    if (block.length===n && block.every(r=>r?.definitionId && r.definitionId===block[0].definitionId
+      && Number.isFinite(r.mainNetAmount))) result[n] = block.reduce((s,r)=>s+r.mainNetAmount,0);
+  }
+  return result;
+}
+
 async function fetchStockHistory({ code, name, industry = '', sector = '', force = false, favoriteOutcomes = [] }) {
   const cacheKey = String(code || '').trim();
   if (!/^\d{6}$/.test(cacheKey)) throw new Error(`股票代码无效：${cacheKey}`);
@@ -10720,6 +10872,7 @@ async function fetchStockHistory({ code, name, industry = '', sector = '', force
       return { history: [], source: '' };
     }
   })();
+  const minuteTask = detailMinutes(cacheKey);
   const quoteTask = fetchTencentQuotes([cacheKey]);
   const fundFlowTask = Promise.allSettled([historyTask, quoteTask]).then(([historyState, quoteState]) => {
     let rows = historyState.status === 'fulfilled' ? historyState.value.history : [];
@@ -10885,6 +11038,24 @@ async function fetchStockHistory({ code, name, industry = '', sector = '', force
   analysis.abnormalMovement = investmentAnalysis.abnormalMovement;
   analysis.moduleLeaderProfile = investmentAnalysis.moduleLeaderProfile;
   analysis.marketEnvironmentProfile = investmentAnalysis.marketEnvironment;
+  const detailBreadthTotal = Number(analysisMarketOverview.breadth?.up || 0) + Number(analysisMarketOverview.breadth?.down || 0);
+  const detailMarketStats = detailBreadthTotal > 0 ? {
+    upRatio: Number(analysisMarketOverview.breadth.up) / detailBreadthTotal,
+    limitUpRatio: Number(analysisMarketOverview.limits?.limitUp || 0) / detailBreadthTotal,
+    limitDownRatio: Number(analysisMarketOverview.limits?.limitDown || 0) / detailBreadthTotal
+  } : null;
+  const detailMultiHorizon = Array.isArray(history) && history.length >= 61
+    ? evaluateAllHorizons({
+      bars: history,
+      code: cacheKey,
+      quote: enrichedLiveQuote || liveQuote || { code: cacheKey },
+      marketStats: detailMarketStats,
+      fundFlow: fundFlowPeriod?.current ? { ...fundFlowPeriod.current, estimated: Boolean(fundFlowPeriod.estimated || fundFlowPeriod.current.estimated) } : null,
+      news: newsContext?.signal ? { signal: newsContext.signal, sentiment: newsContext.signal } : null
+    })
+    : null;
+  analysis.multiHorizon = detailMultiHorizon;
+  investmentAnalysis.multiHorizon = detailMultiHorizon;
   const detailSectorProfile = resolveStockRotationProfiles({code:cacheKey,name,industry:resolvedIndustry,sector}, analysisMarketOverview.sectors)[0] || null;
   const detailFactorAnalysis = buildDetailFactorAnalysis(analysis, fundFlowPeriod, detailSectorProfile);
   const snapshotId = marketSnapshotId({tradeDate:analysis.tradeDate, observedAt:stockObservedAt, universe:1,
@@ -10955,6 +11126,66 @@ async function fetchStockHistory({ code, name, industry = '', sector = '', force
         detail:{code:cacheKey,error:error.message || String(error)}});
     }
   }
+  const {prices,flows} = await minuteTask;
+  const minuteCutoff = observationPhase.phase==='closed' && enrichedLiveQuote?.tradeDate===analysis.tradeDate
+    && Date.parse(enrichedLiveQuote.quoteObservedAt)>=Date.parse(analysis.tradeDate+'T15:00:00+08:00')
+    ? analysis.tradeDate+'T15:00:00+08:00' : enrichedLiveQuote?.quoteObservedAt;
+  const minutes = minuteEvidence(prices?.date===analysis.tradeDate?.replaceAll('-','') ? prices?.data : null,
+    flows,analysis.tradeDate,minuteCutoff);
+  if (minutes.flowTime) {
+    const row = flows.find(line=>String(line).startsWith(analysis.tradeDate+' '+minutes.flowTime+','));
+    const [net,small,medium,large,superLarge] = String(row).split(',').slice(1).map(finiteNumber);
+    if ([net,small,medium,large,superLarge].every(Number.isFinite) && Math.abs(net-large-superLarge)<2) {
+      minutes.orders = {net,small,medium,large,superLarge};
+    }
+  }
+  analysis.composite = composite({analysis, quote:enrichedLiveQuote || {}, sector:detailSectorProfile,
+    market:assessMarketEnvironment(analysisMarketOverview),news:newsContext,financial:financialAnalysis,
+    flow:fundFlowPeriod,risk:riskProfile,minutes});
+  const completedDates = history.map(r=>r.date).filter(d=>d<=expectedFundDates.at(-1)).slice(-60);
+  analysis.composite.windows = await detailCapitalWindows(cacheKey,completedDates).catch(err=>{
+    errors.push('阶段资金档案：'+err.message);
+    return {};
+  });
+  if (analysis.composite.net!==null) {
+    analysis.composite.rolling = [3,5,10].map(n=>finiteNumber(currentDirectFlow?.['mainNet'+n]));
+  }
+  const detailCycle = readLatestCycleSignalsForUnified();
+  const detailUnifiedStrategy = evaluateUnifiedStrategy({
+    code: cacheKey,
+    name,
+    quote: enrichedLiveQuote || liveQuote || { code: cacheKey },
+    marketStats: detailMarketStats,
+    cycleMatch: detailCycle.byCode.get(String(cacheKey || '').slice(-6)) || {},
+    multiHorizon: detailMultiHorizon,
+    shortRebound: analysis.shortRebound,
+    strategyEvaluations: analysis.strategyEvaluations,
+    composite: analysis.composite,
+    abnormalMovement: analysis.abnormalMovement,
+    moduleLeaderProfile: analysis.moduleLeaderProfile,
+    fundFlow: fundFlowPeriod?.current ? { ...fundFlowPeriod.current, estimated: Boolean(fundFlowPeriod.estimated || fundFlowPeriod.current.estimated) } : null,
+    news: newsContext?.signal ? { signal: newsContext.signal, sentiment: newsContext.signal } : null,
+    riskProfile
+  });
+  detailUnifiedStrategy.response=require('./lib/morning-context').priceResponse(history,observationPhase.phase==='closed');
+  const morning=await readMorningSnapshot(currentChinaDate());
+  if(morning?.context){
+    detailUnifiedStrategy.morning={
+      ...require('./lib/morning-context').assess(morning.context,{code:cacheKey,name}),
+      review:require('./lib/morning-context').review(morning.todayDate,enrichedLiveQuote,minutes),
+      date:morning.todayDate,prior:morning.prior,
+      picked:Object.values(morning.byHorizon).flat().filter(r=>r.code===cacheKey).map(r=>r.horizonLabel)
+    };
+    const short=morning.byHorizon.short?.find(r=>r.code===cacheKey);
+    if(short?.unified?.executionPlan?.entryMode==='opening-only'){
+      const recovery=observationPhase.phase==='intraday' && !enrichedLiveQuote?.stale &&
+        enrichedLiveQuote?.tradeDate===morning.todayDate && Array.isArray(flows) &&
+        require('./lib/overnight-study').firstRecovery(cacheKey,short.cycleRow.price,{prices,flows},Date.now());
+      detailUnifiedStrategy.morning.review+=recovery?' · 回踩后资金回流并站稳均价，仅观察':' · R19 仅开盘，盘中不补单';
+    }
+  }
+  analysis.unifiedStrategy = detailUnifiedStrategy;
+  investmentAnalysis.unifiedStrategy = detailUnifiedStrategy;
   analysis.diagnosis = buildStockDiagnosis({
     code:cacheKey,
     analysis,
@@ -11391,6 +11622,24 @@ ipcMain.handle('search-a-share-stocks', async (_event, keyword) => {
 
 ipcMain.handle('run-industry-workflow', async (_event, command) => runIndustryWorkflow(command));
 
+ipcMain.handle('review-intraday-watch', async (_event, rows) => {
+  const {assess}=require('./lib/intraday-watch');
+  const date=currentChinaDate();
+  const candidates=rows.slice(0,12).filter(q=>{
+    const age=Date.now()-Date.parse(q?.quoteObservedAt);
+    return /^\d{6}$/.test(q?.code) && q.tradeDate===date && !q.stale && age>=0 && age<=120000;
+  });
+  if(!candidates.length) return [];
+  const results=await settleWithConcurrency(candidates,3,async q=>assess(q,await detailMinutes(q.code)));
+  const reviewed=results.map((r,i)=>r.status==='fulfilled'?r.value:assess(candidates[i]));
+  const dir=path.join(dataRootPath(),'data','intraday-watch');
+  const line=JSON.stringify({version:1,reviewedAt:new Date().toISOString(),rows:reviewed})+'\n';
+  fs.promises.mkdir(dir,{recursive:true})
+    .then(()=>fs.promises.appendFile(path.join(dir,date+'.jsonl'),line,'utf8'))
+    .catch(err=>appendLogLine({type:'error',action:'watch_ledger_failed',message:err.message}));
+  return reviewed;
+});
+
 ipcMain.handle('fetch-stock-news', async (_event, stock) => {
   const result = await fetchStockNews(stock || {});
   appendLogLine({ type: result.news.length ? 'success' : 'warn', message: '股票资讯查询完成', detail: { code: stock?.code, name: stock?.name, source: result.source, count: result.news.length, errors: result.errors } });
@@ -11710,6 +11959,7 @@ function startFullMarketResearch(request = {}, sender = null) {
 }
 
 app.on('before-quit', () => {
+  cyclePublisher?.kill();
   stopDailyReportScheduler();
   marketWorker?.terminate();
   const worker = fullMarketWorker;
@@ -11744,6 +11994,204 @@ async function commitMarketOverviewResult(result) {
   }
   return result;
 }
+
+let cyclePublisher = null;
+let cycleAttempt = 0;
+let cycleError = '';
+let lastMinuteSweep = '';
+let openingStudy=null;
+let noticeStudy=null;
+ipcMain.handle('read-notice-study',async (_event,prior)=>{
+  const date=currentChinaDate();
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(prior) || nextTradingDay(prior)!==date) return null;
+  const cutoff=Date.parse(date+'T09:25:00+08:00');
+  const folder=path.join(dataRootPath(),'data','opening-study');
+  const dir=path.join(dataRootPath(),'cache','cycle-updates',prior);
+  const studyApi=require('./lib/overnight-study');
+  async function enrich(record,stocks,snapshot){
+    const bars=snapshot.bars || {};
+    if(snapshot.index?.[0]===record.prior && +snapshot.index[4]>0)
+      record.indexClose=+snapshot.index[4];
+    const previous=(await fs.promises.readdir(folder)).filter(f=>/^\d{4}-\d\d-\d\d-notices\.jsonl$/.test(f) &&
+      f.slice(0,10)<date).sort().slice(-5);
+    const history=await Promise.all(previous.map(f=>studyApi.restore(folder,f.slice(0,10))));
+    const archives=history.filter(Boolean);
+    studyApi.gradeEvents(record,archives,stocks,bars);
+    record.followUp=studyApi.followUp(archives,record,bars);
+  }
+  if(noticeStudy?.date!==date && Date.now()>=cutoff){
+    const restored=await studyApi.restore(folder,date);
+    if(restored?.prior===prior && restored.overnight.some(r=>!r.grade)){
+      const [stocks,snapshot]=await Promise.all(['stocks-east','snapshot'].map(name=>
+        fs.promises.readFile(path.join(dir,name+'.json'),'utf8').then(JSON.parse).catch(()=>({}))));
+      await enrich(restored,stocks,snapshot);
+    }
+    noticeStudy=restored;
+  }
+  if(noticeStudy?.date===date && (Date.now()<cutoff ?
+      Date.now()-Date.parse(noticeStudy.startedAt)<15*60000 :
+      Date.parse(noticeStudy.startedAt)>=cutoff && (noticeStudy.received===noticeStudy.total ||
+        Date.now()-Date.parse(noticeStudy.startedAt)<60000))) return noticeStudy;
+  const [valuation,snapshot]=await Promise.all(['valuation','snapshot'].map(async name=>
+    JSON.parse(await fs.promises.readFile(path.join(dir,name+'.json'),'utf8'))));
+  const startedAt=new Date().toISOString();
+  const page=async index=>{
+    const params=new URLSearchParams({page_size:100,page_index:index,ann_type:'A',client_source:'web',
+      begin_time:prior,end_time:date});
+    const response=await getJsonWithRetry('https://np-anotice-stock.eastmoney.com/api/security/ann?'+params,0);
+    if(!Array.isArray(response?.data?.list)) throw new Error('公告列表不可用');
+    return response.data;
+  };
+  const first=await page(1);
+  const pages=Math.ceil(first.total_hits/100);
+  const rest=await settleWithConcurrency(Array.from({length:Math.max(0,Math.min(60,pages)-1)},(_,i)=>i+2),2,page);
+  const notices=first.list.concat(rest.flatMap(r=>r.value?.list || []));
+  const groups=require('./lib/intraday-watch').noticeGroups(notices,prior,valuation,snapshot.bars);
+  const [stocks,sectors]=await Promise.all(['stocks-east','sectors-east'].map(name=>
+    fs.promises.readFile(path.join(dir,name+'.json'),'utf8').then(JSON.parse).catch(()=>({}))));
+  const news=readDiskCache('market-news')?.news || [];
+  const leads=[],riskCodes=[];
+  const overnight=require('./lib/overnight-study').overnight(notices,news,prior,valuation,snapshot.bars,
+    stocks,sectors,new Date().toISOString(),leads,riskCodes);
+  const record={date,prior,startedAt,observedAt:new Date().toISOString(),groups,
+    overnight,leads,riskCodes,sectorMedians:require('./lib/overnight-study').sectorMedians(prior,valuation,snapshot.bars),
+    received:new Set(notices.map(n=>n.art_code)).size,total:first.total_hits};
+  await fs.promises.mkdir(folder,{recursive:true});
+  await enrich(record,stocks,snapshot);
+  await fs.promises.appendFile(path.join(folder,date+'-notices.jsonl'),JSON.stringify(record)+'\n','utf8');
+  noticeStudy=record;
+  return record;
+});
+ipcMain.handle('read-opening-study',async (_event,prior)=>{
+  const today=currentChinaDate(), now=chinaClockParts(), t=now.hour*60+now.minute;
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(prior) || nextTradingDay(prior)!==today || t<565) return null;
+  if(t>=900){
+    if(openingStudy?.date===today) return openingStudy;
+    const savedFile=path.join(dataRootPath(),'data','opening-study',today+'.jsonl');
+    try{
+      const raw=await fs.promises.readFile(savedFile,'utf8');
+      const lines=raw.trim().split(/\r?\n/).filter(Boolean);
+      for(let i=lines.length-1;i>=0;i--){
+        try{
+          const parsed=JSON.parse(lines[i]);
+          if(parsed?.date===today){ openingStudy=parsed; return parsed; }
+        }catch{}
+      }
+    }catch{}
+    return null;
+  }
+  if(openingStudy?.date===today && (openingStudy.minute===t || openingStudy.minute>=580 ||
+    (openingStudy.minute>=572 && openingStudy.rows.length && openingStudy.rows.every(row=>row.first)))) return openingStudy;
+  const root=dataRootPath();
+  const dir=path.join(root,'cache','cycle-updates',prior);
+  const [valuation,snapshot]=await Promise.all(['valuation','snapshot'].map(async name=>
+    JSON.parse(await fs.promises.readFile(path.join(dir,name+'.json'),'utf8'))));
+  const {quotes}=await fetchTencentMarketSnapshot();
+  const {openingPairs,firstMinute,openingContext,priorBreadth}=require('./lib/intraday-watch');
+  const rows=openingPairs(quotes,prior,valuation,snapshot.bars);
+  const observedAt=new Date().toISOString();
+  const minute=chinaClockParts(observedAt).minute+60*chinaClockParts(observedAt).hour;
+  if(minute>=572){
+    const limits=new Map(quotes.map(q=>[q.code,q.upperLimit]));
+    const [stocks,sectors]=await Promise.all(['stocks-east','sectors-east'].map(name=>
+      fs.promises.readFile(path.join(dir,name+'.json'),'utf8').then(JSON.parse).catch(()=>({}))));
+    await settleWithConcurrency(rows,2,async row=>{
+      const symbol=marketPrefixOf(row.code)+row.code;
+      const [minutes,days]=await Promise.all([detailMinutes(row.code),
+        requestText('https://web.ifzq.gtimg.cn/appstock/app/day/query?code='+symbol,2500).then(JSON.parse).catch(()=>null)]);
+      const history=days?.data?.[symbol]?.data;
+      row.first=firstMinute(today,row,limits.get(row.code),minutes);
+      row.context=openingContext(row,prior,stocks[row.code],Object.values(sectors).find(s=>s.f14===row.industry),
+        Array.isArray(history)?history:[]);
+    });
+  }
+  const last=openingStudy?.date===today?openingStudy:null;
+  const breadth=last?.breadth ?? await priorBreadth(prior,date=>date===prior?valuation:
+    fs.promises.readFile(path.join(path.dirname(dir),date,'valuation.json'),'utf8').then(JSON.parse).catch(()=>({})));
+  const auctionCodes=minute<570?rows.map(r=>r.code):last?.auctionCodes || [];
+  const record={date:today,prior,observedAt,reviewedAt:new Date().toISOString(),minute,rows,universe:quotes.length,breadth,auctionCodes};
+  const folder=path.join(root,'data','opening-study');
+  await fs.promises.mkdir(folder,{recursive:true});
+  await fs.promises.appendFile(path.join(folder,today+'.jsonl'),JSON.stringify(record)+'\n','utf8');
+  openingStudy=record;
+  return record;
+});
+async function readMorningSnapshot(today){
+  const file=path.join(dataRootPath(),'cache','morning',today+'.json');
+  const data=(await readJsonWithBackup(file)).value;
+  return data?.todayDate===today && nextTradingDay(data.prior)===today ? data : null;
+}
+
+ipcMain.handle('read-cycle-signals', async () => {
+  const file = path.join(dataRootPath(),'cache','cycle-signals.json');
+  const snapshot = await readJsonWithBackup(file);
+  if (!snapshot.value && app.isPackaged) {
+    snapshot.value = (await readJsonWithBackup(path.join(process.resourcesPath,'cycle-signals.json'))).value;
+  }
+  if (!app.isPackaged && dataRootPath()===__dirname && !cyclePublisher && Date.now()>=cycleAttempt) {
+    const {dueSessions,refresh} = require('./lib/cycle-update');
+    try {
+      const dates = dueSessions(snapshot.value?.date || '2026-12-18');
+      if (dates.length) {
+        cycleError = '';
+        cyclePublisher = refresh(dates,(err,out)=>{
+          cyclePublisher = null;
+          cycleAttempt = Date.now()+(err ? 15*60000 : 60000);
+          cycleError = err ? '补库失败，保留原信号，15 分钟后重试' : '';
+          appendLogLine({type:err?'error':'info',action:'cycle_publish',dates,message:err?.message || out});
+        });
+      }
+    } catch(err) {
+      cycleError = err.message;
+      cycleAttempt = Date.now()+15*60000;
+    }
+  }
+  const {date:today,hour,minute}=chinaClockParts();
+  const live=isTradingDay(today)===true && hour*60+minute>=510 && hour<15;
+  const t=hour*60+minute;
+  const last=snapshot.value?.date;
+  const tick=today+':'+t;
+  if(last && nextTradingDay(last)===today && tick!==lastMinuteSweep &&
+     ((t>=571 && t<=691) || (t>=781 && t<=901))){
+    lastMinuteSweep=tick;
+    const short=snapshot.value.sessions?.[last]?.['1'] || [];
+    const opening=openingStudy?.date===today ? openingStudy.rows : [];
+    const study=noticeStudy?.date===today?noticeStudy:null;
+    const events=require('./lib/overnight-study').eventSweep(study,Date.now());
+    const urgent=events.filter(r=>r.status==='待承接');
+    const codes=[...new Set([...urgent,...short.slice(0,4),...opening,...events].map(row=>row.code))];
+    void settleWithConcurrency(codes,2,async code=>{
+      const data=await detailMinutes(code);
+      const row=events.find(r=>r.code===code);
+      if(!row || row.retest) return;
+      if(!row.recovery && row.paired && row.amount>=3e8){
+        const recovery=require('./lib/overnight-study').firstRecovery(code,row.prevClose,data,Date.now());
+        if(recovery){
+          await fs.promises.appendFile(path.join(dataRootPath(),'data','opening-study',today+'-recoveries.jsonl'),
+            JSON.stringify({code,recovery})+'\n','utf8');
+          row.recovery=recovery;
+        }
+      }
+      const retest=require('./lib/overnight-study').retest(row,data,Date.now());
+      if(retest){
+        await fs.promises.appendFile(path.join(dataRootPath(),'data','opening-study',today+'-retests.jsonl'),
+          JSON.stringify({code,retest})+'\n','utf8');
+        row.retest=retest;
+      }
+      if(row.recovery || row.hit || row.status!=='待承接') return;
+      const hit=require('./lib/overnight-study').confirm(study,row,data,Date.now());
+      if(!hit) return;
+      const file=path.join(dataRootPath(),'data','opening-study',today+'-event-hits.jsonl');
+      await fs.promises.appendFile(file,JSON.stringify({...row,hit})+'\n','utf8');
+      row.hit=hit;
+    });
+  }
+  const morning=await readMorningSnapshot(today);
+  return {morning:morning && {prior:morning.prior,byHorizon:morning.byHorizon,brief:morning.context.summary},
+    sessions:snapshot.value?.sessions || {},coverage:snapshot.value?.coverage || {},
+    diagnostics:snapshot.value?.diagnostics || {},models:snapshot.value?.models || {},
+    today,live,updating:!!cyclePublisher,error:cycleError};
+});
 
 ipcMain.handle('fetch-market-overview', async (_event, input) => {
   const request = input && typeof input === 'object' ? input : { force: Boolean(input) };
@@ -12599,6 +13047,9 @@ ipcMain.handle('load-user-state', async () => {
   return getUserStateStore().load();
 });
 
+ipcMain.handle('merge-morning-favorites', async () =>
+  require('./lib/daily-push-favorites').readPushInbox(dataRootPath()));
+
 ipcMain.handle('save-user-state', async (_event, state) => {
   try {
     const value = {schemaVersion:3, updatedAt:new Date().toISOString(), labels:[], portfolio:[], simulatedTrades:[], ...(state || {})};
@@ -12647,6 +13098,120 @@ ipcMain.handle('open-external-url', async (_event, url) => {
 });
 
 ipcMain.handle('append-operation-log', async (_event, entry) => appendLogLine(entry || {}));
+
+ipcMain.handle('get-push-config', async () => {
+  try {
+    const { loadPushConfig } = require('./lib/serverchan-max');
+    return { ok: true, config: loadPushConfig(dataRootPath()) };
+  } catch (err) {
+    return { ok: false, error: err.message || String(err) };
+  }
+});
+
+ipcMain.handle('save-push-config', async (_event, payload = {}) => {
+  try {
+    const { loadPushConfig, savePushConfig, maskSendKey } = require('./lib/serverchan-max');
+    const root = dataRootPath();
+    const prev = loadPushConfig(root);
+    const saved = await savePushConfig(root, payload || {});
+    if (!saved.ok) return saved;
+    appendLogLine({
+      type: 'info',
+      action: 'push_config_saved',
+      message: '推送配置已保存并生效',
+      detail: {
+        enabled: saved.config.enabled,
+        scheduleTime: saved.config.scheduleTime,
+        weekdaysOnly: saved.config.weekdaysOnly,
+        autoSaveFavorites: saved.config.autoSaveFavorites,
+        keyCount: saved.config.sendKeys.length,
+        keysMasked: saved.config.sendKeys.map(k => ({ name: k.name, key: maskSendKey(k.sendKey), enabled: k.enabled, provider: k.provider }))
+      }
+    });
+
+    let taskSyncNote = '';
+    if (process.platform === 'win32' && prev.scheduleTime !== saved.config.scheduleTime) {
+      try {
+        const { spawnSync } = require('node:child_process');
+        const psCmd = `$t = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday,Tuesday,Wednesday,Thursday,Friday -At '${saved.config.scheduleTime}'; Set-ScheduledTask -TaskName 'StockAssistant-DailyMorningPush' -Trigger $t | Out-Null`;
+        const r = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', psCmd], {
+          encoding: 'utf8',
+          timeout: 8000,
+          windowsHide: true
+        });
+        taskSyncNote = r.status === 0
+          ? `Windows 定时任务已同步为 ${saved.config.scheduleTime}`
+          : '配置已生效（定时任务时间同步跳过，可手动运行 register-morning-push.ps1 更新）';
+      } catch {
+        taskSyncNote = '配置已生效（定时任务时间同步跳过）';
+      }
+    }
+    return { ok: true, config: saved.config, taskSyncNote };
+  } catch (err) {
+    return { ok: false, error: err.message || String(err) };
+  }
+});
+
+ipcMain.handle('list-push-history', async () => {
+  try {
+    const { loadPushHistory } = require('./lib/serverchan-max');
+    return { ok: true, records: loadPushHistory(dataRootPath()) };
+  } catch (err) {
+    return { ok: false, records: [], error: err.message || String(err) };
+  }
+});
+
+ipcMain.handle('test-push-sendkey', async (_event, request = {}) => {
+  try {
+    const { sendServerChanMax, parseServerChanMaxKey, maskSendKey, inferProviderFromKey, appendPushHistory } = require('./lib/serverchan-max');
+    const sendKey = String(request?.sendKey || '').trim();
+    const parsed = parseServerChanMaxKey(sendKey);
+    if (!parsed.ok) return { ok: false, statusCode: 0, error: parsed.error, keyMasked: maskSendKey(sendKey) };
+    const title = '【测试推送】股票观察助手推送配置验证';
+    const desp = '这是一条来自「股票观察助手」的测试消息，说明当前 SendKey 配置有效并已生效。';
+    const short = '推送配置测试成功';
+    const res = await sendServerChanMax({
+      sendKey,
+      title,
+      desp,
+      short,
+      tags: '测试'
+    });
+    const keyMasked = maskSendKey(sendKey);
+    await appendPushHistory(dataRootPath(), {
+      source: 'test-push',
+      status: res.ok ? 'sent' : 'failed',
+      title,
+      short,
+      desp,
+      sentCount: res.ok ? 1 : 0,
+      failedCount: res.ok ? 0 : 1,
+      channels: [{
+        name: request?.name || '测试通道',
+        keyMasked,
+        provider: inferProviderFromKey(sendKey),
+        ok: res.ok,
+        statusCode: res.statusCode,
+        code: res.data?.code ?? res.data?.errno ?? null,
+        pushid: res.pushid || null,
+        readkey: res.readkey || null,
+        url: res.url || null,
+        error: res.error || null
+      }],
+      url: res.url || null,
+      error: res.error || null
+    }).catch(() => {});
+    appendLogLine({
+      type: res.ok ? 'success' : 'warn',
+      action: 'push_config_test',
+      message: res.ok ? 'SendKey 测试推送成功' : 'SendKey 测试推送失败',
+      detail: { name: request?.name || '', keyMasked, statusCode: res.statusCode, url: res.url || null, error: res.error }
+    });
+    return { ok: res.ok, statusCode: res.statusCode, error: res.error, keyMasked, url: res.url || null };
+  } catch (err) {
+    return { ok: false, statusCode: 0, error: err.message || String(err) };
+  }
+});
 
 ipcMain.handle('list-daily-reports', async () => dailyReportStore().list());
 
@@ -12836,6 +13401,7 @@ module.exports = {
   resolveObservationPhase,
   resolveMarketSessionPhase,
   summarizeMarketSnapshot,
+  fetchTencentMarketSnapshot,
   buildMarketComponents,
   marketAnalysis,
   crossSectionPercentile,

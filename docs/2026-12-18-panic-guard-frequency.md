@@ -1,6 +1,6 @@
 # panicGuard 增频与三周期压力检验（数据截至 2026-12-18）
 
-四轮新增 30 个周期与规则组合，旧 88 组的六窗口入场数、胜率、收益均未改变。共 118 组，0 组全部通过。不修改正式推荐。
+四轮新增 28 个周期与规则组合，旧 88 组的六窗口入场数、胜率、收益均未改变。共 116 组，0 组全部通过。不修改正式推荐。
 
 - 近期双倍滑点：guardQuiet 从 22 个买入日增加至 26 日，新增 5 笔全赢，但全历史新增日期 25 笔只赢 15 笔，平均每笔 −1.713%。全历史压力收益 42.611%，低于基准 55.274%。不能用 5 笔外推。
 - guardDay 的滚动压力买入日达 47 日，但 2025 起压力胜率 69.524%，普通仅 67.925%。guardDeep 被早期训练验证规则选中，但滚动压力仅 36 笔、收益 5.19%。全期达标不能代替近期达标。
@@ -104,4 +104,4 @@ python -B -X utf8 scripts/replay_cycles.py --sina
 python -B tests/test_cycle_replay.py
 ```
 
-cache/multiyear/results.json 含 1,204 个账户（含历史辅助实验），comparison.csv 含 entryDays。逐笔 CSV 按 buy 列去重后与同窗基准取差集即可复核新增日。25 项 Python 测试及应用测试基线 569 项通过。
+本轮 cache/multiyear/results.json 含 1,264 个账户（含历史辅助实验），comparison.csv 含 entryDays。逐笔 CSV 按 buy 列去重后与同窗基准取差集即可复核新增日。25 项 Python 测试及应用测试基线 569 项通过。
