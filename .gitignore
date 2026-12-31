@@ -1,7 +1,16 @@
 node_modules/
+__pycache__/
+*.py[cod]
 release/
 logs/
 cache/
+data/recommendation-ledger/
+data/reports/
+data/push-config.json
+data/push-config.json.bak
+data/push-history.json
+data/push-history.json.bak
+data/**/*.bak
 
 .env
 .env.*

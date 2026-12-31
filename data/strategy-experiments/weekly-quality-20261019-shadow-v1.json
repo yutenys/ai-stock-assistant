@@ -1,0 +1,26 @@
+{
+  "version": "weekly-quality-20261019-shadow-v1",
+  "frozenAt": "2026-10-19T07:44:13.636Z",
+  "firstTradeDate": "2026-10-20",
+  "modelVersion": "2026-09-30-strategy-platform-v26",
+  "shadowOnly": true,
+  "promotionAllowed": false,
+  "validation": {
+    "minimumNewTradingDays": 20,
+    "minimumMatureEpisodesPerRoute": 30
+  },
+  "experiments": [
+    {
+      "id": "Q1",
+      "change": "B组可行买点与首次回踩优先"
+    },
+    {
+      "id": "Q2",
+      "change": "连续交易广度与板块衰减联合降级"
+    },
+    {
+      "id": "Q3",
+      "change": "新入场与原持仓退出分离"
+    }
+  ]
+}

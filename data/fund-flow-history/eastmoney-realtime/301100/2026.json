@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "provider": "eastmoney-realtime",
+  "code": "301100",
+  "year": "2026",
+  "records": [
+    {
+      "code": "301100",
+      "tradeDate": "2026-12-30",
+      "provider": "eastmoney-realtime",
+      "definitionId": "eastmoney-main-order-realtime-v1",
+      "schemaVersion": 1,
+      "mainNetAmount": 2842070,
+      "largeNetAmount": null,
+      "extraLargeNetAmount": null,
+      "mainNetPct": 6.42,
+      "turnoverAmount": null,
+      "amountUnit": "CNY",
+      "ratioUnit": "percent",
+      "phase": "intraday",
+      "sourceObservedAt": "2026-12-30T06:10:57.926Z",
+      "fetchedAt": "2026-12-30T06:10:57.926Z",
+      "firstObservedAt": "2026-12-30T06:10:57.926Z",
+      "origin": "closing-snapshot",
+      "evidenceLocator": "eastmoney-realtime:301100:2026-12-30:intraday",
+      "revision": 1,
+      "qualityFlags": [],
+      "evidenceHash": "7ba041ca8038aee3ad7cb5536998ae3b0183ae402948981ddf9617321a0b4a77"
+    }
+  ],
+  "updatedAt": "2026-12-30T06:10:57.932Z"
+}

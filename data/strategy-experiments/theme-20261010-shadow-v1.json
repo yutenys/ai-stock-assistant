@@ -1,0 +1,24 @@
+{
+  "version": "theme-regime-20261010-shadow-v1",
+  "frozenAt": "2026-10-10T06:56:34.789Z",
+  "firstTradeDate": "2026-10-12",
+  "modelVersion": "2026-09-30-strategy-platform-v26",
+  "shadowOnly": true,
+  "promotionAllowed": false,
+  "minimumNewTradingDays": 20,
+  "minimumMatureEpisodesPerRoute": 30,
+  "experiments": [
+    {
+      "id": "H5",
+      "change": "冻结容量与梯队双轨验证"
+    },
+    {
+      "id": "H6",
+      "change": "60分钟结构回踩后独立触发"
+    },
+    {
+      "id": "H7",
+      "change": "H5与H6组合验证"
+    }
+  ]
+}

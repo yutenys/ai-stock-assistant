@@ -1,0 +1,3217 @@
+{
+  "schemaVersion": 1,
+  "code": "603312",
+  "source": "新浪不复权日线",
+  "adjustment": "none",
+  "tradeDate": "2026-11-23",
+  "firstDate": "2025-07-29",
+  "lastDate": "2026-11-23",
+  "bars": [
+    {
+      "date": "2025-07-29",
+      "open": 38.1,
+      "close": 38.25,
+      "high": 38.39,
+      "low": 37.94,
+      "volume": 9100.62,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-07-30",
+      "open": 38.26,
+      "close": 38.58,
+      "high": 38.58,
+      "low": 37.8,
+      "volume": 13877.88,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-07-31",
+      "open": 38.27,
+      "close": 38.8,
+      "high": 40.29,
+      "low": 38.25,
+      "volume": 24547.61,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-08-01",
+      "open": 38.71,
+      "close": 40.68,
+      "high": 41.19,
+      "low": 38.58,
+      "volume": 36015.56,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-08-04",
+      "open": 40.48,
+      "close": 42.99,
+      "high": 43.15,
+      "low": 40.2,
+      "volume": 41574.99,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-08-05",
+      "open": 42.79,
+      "close": 43.39,
+      "high": 43.43,
+      "low": 42.37,
+      "volume": 26501.11,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-08-06",
+      "open": 43.17,
+      "close": 43.47,
+      "high": 43.78,
+      "low": 42.92,
+      "volume": 25864.88,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-08-07",
+      "open": 43.1,
+      "close": 44.69,
+      "high": 45.08,
+      "low": 43.1,
+      "volume": 27766.48,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-08-08",
+      "open": 44.66,
+      "close": 44.95,
+      "high": 45.99,
+      "low": 44.3,
+      "volume": 28343.88,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-08-11",
+      "open": 45.08,
+      "close": 46.17,
+      "high": 46.38,
+      "low": 44.96,
+      "volume": 24683.17,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-08-12",
+      "open": 46.8,
+      "close": 46.39,
+      "high": 46.85,
+      "low": 45.42,
+      "volume": 21658.3,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-08-13",
+      "open": 46.26,
+      "close": 46.72,
+      "high": 47.1,
+      "low": 45.69,
+      "volume": 17449.18,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-08-14",
+      "open": 46.76,
+      "close": 46.65,
+      "high": 47.88,
+      "low": 46.36,
+      "volume": 21672.45,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-08-15",
+      "open": 46.46,
+      "close": 44.86,
+      "high": 46.46,
+      "low": 44.38,
+      "volume": 37128.46,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-08-18",
+      "open": 45.42,
+      "close": 46.66,
+      "high": 46.85,
+      "low": 44.31,
+      "volume": 40528.96,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-08-19",
+      "open": 46.65,
+      "close": 46.51,
+      "high": 47.33,
+      "low": 46.14,
+      "volume": 21185.1,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-08-20",
+      "open": 46.1,
+      "close": 48.35,
+      "high": 48.46,
+      "low": 46.03,
+      "volume": 23050.61,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-08-21",
+      "open": 48.15,
+      "close": 46.49,
+      "high": 48.15,
+      "low": 46.32,
+      "volume": 19069.36,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-08-22",
+      "open": 46.42,
+      "close": 46.18,
+      "high": 47.13,
+      "low": 45.82,
+      "volume": 20240.49,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-08-25",
+      "open": 46.01,
+      "close": 45.24,
+      "high": 46.45,
+      "low": 44.69,
+      "volume": 28538.43,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-08-26",
+      "open": 44.9,
+      "close": 45.02,
+      "high": 45.45,
+      "low": 44.78,
+      "volume": 17327.79,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-08-27",
+      "open": 45.02,
+      "close": 43.51,
+      "high": 45.38,
+      "low": 43.5,
+      "volume": 22201.71,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-08-28",
+      "open": 43.8,
+      "close": 43.27,
+      "high": 44.26,
+      "low": 42,
+      "volume": 27166.57,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-08-29",
+      "open": 43.32,
+      "close": 43.09,
+      "high": 43.58,
+      "low": 42.38,
+      "volume": 19566.09,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-09-01",
+      "open": 43.1,
+      "close": 43.98,
+      "high": 44.23,
+      "low": 42.67,
+      "volume": 25007.34,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-09-02",
+      "open": 44.19,
+      "close": 43.19,
+      "high": 44.19,
+      "low": 42.19,
+      "volume": 18869.28,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-09-03",
+      "open": 42.71,
+      "close": 42.19,
+      "high": 43.19,
+      "low": 41.96,
+      "volume": 12399.78,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-09-04",
+      "open": 41.95,
+      "close": 41.1,
+      "high": 42.6,
+      "low": 40.7,
+      "volume": 21605.91,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-09-05",
+      "open": 41.71,
+      "close": 43.33,
+      "high": 43.53,
+      "low": 41.2,
+      "volume": 23919.3,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-09-08",
+      "open": 45,
+      "close": 44.56,
+      "high": 46.99,
+      "low": 44.43,
+      "volume": 31001.1,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-09-09",
+      "open": 44.99,
+      "close": 43,
+      "high": 44.99,
+      "low": 42.88,
+      "volume": 15522.61,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-09-10",
+      "open": 43.02,
+      "close": 42.5,
+      "high": 43.8,
+      "low": 42.4,
+      "volume": 11734.34,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-09-11",
+      "open": 42.11,
+      "close": 43.39,
+      "high": 43.55,
+      "low": 41.55,
+      "volume": 15961.88,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-09-12",
+      "open": 44.1,
+      "close": 43.65,
+      "high": 44.1,
+      "low": 42.4,
+      "volume": 21037.31,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-09-15",
+      "open": 43.65,
+      "close": 44.13,
+      "high": 45.46,
+      "low": 43.45,
+      "volume": 27287,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-09-16",
+      "open": 44.28,
+      "close": 44.07,
+      "high": 44.49,
+      "low": 42.8,
+      "volume": 17022,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-09-17",
+      "open": 44.06,
+      "close": 44.36,
+      "high": 44.69,
+      "low": 43.5,
+      "volume": 14105.47,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-09-18",
+      "open": 44.4,
+      "close": 44.2,
+      "high": 45.88,
+      "low": 43.68,
+      "volume": 23462,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-09-19",
+      "open": 44.21,
+      "close": 43.55,
+      "high": 44.77,
+      "low": 43.4,
+      "volume": 13668,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-09-22",
+      "open": 43.2,
+      "close": 44.7,
+      "high": 45.08,
+      "low": 43.2,
+      "volume": 13780.16,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-09-23",
+      "open": 44.43,
+      "close": 45.06,
+      "high": 45.5,
+      "low": 43.83,
+      "volume": 17354,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-09-24",
+      "open": 44.52,
+      "close": 46.06,
+      "high": 46.66,
+      "low": 44.4,
+      "volume": 25042.49,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-09-25",
+      "open": 46.17,
+      "close": 50.67,
+      "high": 50.67,
+      "low": 46.17,
+      "volume": 70078.88,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-09-26",
+      "open": 50.39,
+      "close": 49.99,
+      "high": 51,
+      "low": 48.7,
+      "volume": 52212.68,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-09-29",
+      "open": 49.99,
+      "close": 50.7,
+      "high": 52.66,
+      "low": 49.46,
+      "volume": 58217.36,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-09-30",
+      "open": 51.98,
+      "close": 50.81,
+      "high": 51.98,
+      "low": 50.02,
+      "volume": 32706.86,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-10-09",
+      "open": 51.28,
+      "close": 49.78,
+      "high": 51.38,
+      "low": 49.3,
+      "volume": 33268.92,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-10-10",
+      "open": 49.75,
+      "close": 49.22,
+      "high": 50.64,
+      "low": 48.8,
+      "volume": 23998.72,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-10-13",
+      "open": 46.87,
+      "close": 48.27,
+      "high": 48.35,
+      "low": 45,
+      "volume": 23300.55,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-10-14",
+      "open": 48.27,
+      "close": 45.94,
+      "high": 48.78,
+      "low": 45.78,
+      "volume": 25520.62,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-10-15",
+      "open": 46.03,
+      "close": 46.83,
+      "high": 46.98,
+      "low": 45.4,
+      "volume": 17376.56,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-10-16",
+      "open": 46.9,
+      "close": 46.52,
+      "high": 47,
+      "low": 45.74,
+      "volume": 15872.01,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-10-17",
+      "open": 46.03,
+      "close": 43.99,
+      "high": 46.66,
+      "low": 43.95,
+      "volume": 19095.84,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-10-20",
+      "open": 44.93,
+      "close": 46.74,
+      "high": 48.39,
+      "low": 44.5,
+      "volume": 54735.29,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-10-21",
+      "open": 47.4,
+      "close": 47.13,
+      "high": 47.5,
+      "low": 46.46,
+      "volume": 32135.88,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-10-22",
+      "open": 46.46,
+      "close": 46.18,
+      "high": 47.08,
+      "low": 45.51,
+      "volume": 20196.52,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-10-23",
+      "open": 45.55,
+      "close": 47.45,
+      "high": 47.5,
+      "low": 44.9,
+      "volume": 18991.13,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-10-24",
+      "open": 47.8,
+      "close": 47.32,
+      "high": 48.28,
+      "low": 46.9,
+      "volume": 16862,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-10-27",
+      "open": 47.4,
+      "close": 49.33,
+      "high": 49.75,
+      "low": 47,
+      "volume": 31642.51,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-10-28",
+      "open": 48.8,
+      "close": 49.42,
+      "high": 50.05,
+      "low": 48.5,
+      "volume": 20992,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-10-29",
+      "open": 47.29,
+      "close": 48.58,
+      "high": 49.08,
+      "low": 46.5,
+      "volume": 32686,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-10-30",
+      "open": 48.69,
+      "close": 47.85,
+      "high": 48.82,
+      "low": 46.52,
+      "volume": 38284.6,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-10-31",
+      "open": 46.66,
+      "close": 47.62,
+      "high": 48.32,
+      "low": 46.66,
+      "volume": 17419.09,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-11-03",
+      "open": 47.8,
+      "close": 52.11,
+      "high": 52.11,
+      "low": 47.75,
+      "volume": 62686,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-11-04",
+      "open": 56.24,
+      "close": 53.35,
+      "high": 57.32,
+      "low": 52.18,
+      "volume": 136124.27,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-11-05",
+      "open": 50.31,
+      "close": 58.69,
+      "high": 58.69,
+      "low": 50.31,
+      "volume": 142522.54,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-11-06",
+      "open": 58.7,
+      "close": 60.67,
+      "high": 63.5,
+      "low": 58,
+      "volume": 115526.22,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-11-07",
+      "open": 59.52,
+      "close": 60.23,
+      "high": 62.39,
+      "low": 59.02,
+      "volume": 68604.43,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-11-10",
+      "open": 60.69,
+      "close": 58.85,
+      "high": 60.87,
+      "low": 58.25,
+      "volume": 53225.86,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-11-11",
+      "open": 58.76,
+      "close": 60.38,
+      "high": 63.3,
+      "low": 58.7,
+      "volume": 59973.48,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-11-12",
+      "open": 59.5,
+      "close": 57.05,
+      "high": 59.87,
+      "low": 55.5,
+      "volume": 67337.71,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-11-13",
+      "open": 56.92,
+      "close": 61.86,
+      "high": 62.55,
+      "low": 56.5,
+      "volume": 64691.11,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-11-14",
+      "open": 60.22,
+      "close": 61.3,
+      "high": 64.86,
+      "low": 59.1,
+      "volume": 69736.25,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-11-17",
+      "open": 61,
+      "close": 57.32,
+      "high": 61,
+      "low": 55.17,
+      "volume": 70016.09,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-11-18",
+      "open": 56.88,
+      "close": 53.94,
+      "high": 56.93,
+      "low": 53.6,
+      "volume": 52818.05,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-11-19",
+      "open": 54.59,
+      "close": 52.63,
+      "high": 55.36,
+      "low": 52.05,
+      "volume": 30794.62,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-11-20",
+      "open": 53.1,
+      "close": 49.85,
+      "high": 53.39,
+      "low": 49.4,
+      "volume": 56078.33,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-11-21",
+      "open": 49.45,
+      "close": 46.82,
+      "high": 49.85,
+      "low": 46.78,
+      "volume": 57824.05,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-11-24",
+      "open": 47.48,
+      "close": 48.1,
+      "high": 48.66,
+      "low": 46.41,
+      "volume": 33113.06,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-11-25",
+      "open": 48.5,
+      "close": 48.1,
+      "high": 49,
+      "low": 47.88,
+      "volume": 40295.01,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-11-26",
+      "open": 48.05,
+      "close": 46.72,
+      "high": 48.05,
+      "low": 46.54,
+      "volume": 28929.95,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-11-27",
+      "open": 47.09,
+      "close": 48.15,
+      "high": 49.89,
+      "low": 46.9,
+      "volume": 48282.38,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-11-28",
+      "open": 48,
+      "close": 48.8,
+      "high": 49.66,
+      "low": 47.5,
+      "volume": 25455,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-12-01",
+      "open": 49,
+      "close": 49.09,
+      "high": 50.28,
+      "low": 48.23,
+      "volume": 25585.64,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-12-02",
+      "open": 48.54,
+      "close": 47.84,
+      "high": 49.05,
+      "low": 47.61,
+      "volume": 16424.25,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-12-03",
+      "open": 47.83,
+      "close": 46.59,
+      "high": 47.97,
+      "low": 46.5,
+      "volume": 16179,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-12-04",
+      "open": 46.75,
+      "close": 46.77,
+      "high": 47.16,
+      "low": 45.7,
+      "volume": 15162.64,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-12-05",
+      "open": 46.77,
+      "close": 48.85,
+      "high": 49.65,
+      "low": 46.21,
+      "volume": 27896.11,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-12-08",
+      "open": 48.79,
+      "close": 49.26,
+      "high": 49.77,
+      "low": 48.13,
+      "volume": 26762.6,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-12-09",
+      "open": 48.55,
+      "close": 48.81,
+      "high": 49.85,
+      "low": 48.55,
+      "volume": 17948.66,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-12-10",
+      "open": 48.8,
+      "close": 48.88,
+      "high": 49.72,
+      "low": 48.24,
+      "volume": 13840,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-12-11",
+      "open": 49.78,
+      "close": 47.83,
+      "high": 50.28,
+      "low": 47.75,
+      "volume": 25273.69,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-12-12",
+      "open": 47.73,
+      "close": 49.05,
+      "high": 49.81,
+      "low": 47.73,
+      "volume": 28319.85,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-12-15",
+      "open": 49,
+      "close": 48.06,
+      "high": 49.29,
+      "low": 47.77,
+      "volume": 17426.36,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-12-16",
+      "open": 47.9,
+      "close": 47.18,
+      "high": 47.9,
+      "low": 46.45,
+      "volume": 13767,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-12-17",
+      "open": 47.18,
+      "close": 47.06,
+      "high": 47.28,
+      "low": 45.6,
+      "volume": 19653.13,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-12-18",
+      "open": 47,
+      "close": 46.7,
+      "high": 47.32,
+      "low": 46.02,
+      "volume": 13039,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-12-19",
+      "open": 46.9,
+      "close": 46.91,
+      "high": 47.57,
+      "low": 46.65,
+      "volume": 13883.05,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-12-22",
+      "open": 47.15,
+      "close": 47.34,
+      "high": 48.67,
+      "low": 46.97,
+      "volume": 20604,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-12-23",
+      "open": 47.35,
+      "close": 47.55,
+      "high": 48.17,
+      "low": 46.85,
+      "volume": 14743,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-12-24",
+      "open": 47.33,
+      "close": 48.2,
+      "high": 49.26,
+      "low": 46.88,
+      "volume": 20014,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-12-25",
+      "open": 48.06,
+      "close": 48.14,
+      "high": 48.48,
+      "low": 47.57,
+      "volume": 14583.64,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-12-26",
+      "open": 48.14,
+      "close": 49.08,
+      "high": 50.59,
+      "low": 48.05,
+      "volume": 38600,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-12-29",
+      "open": 49.5,
+      "close": 48.2,
+      "high": 49.58,
+      "low": 48.1,
+      "volume": 24502.12,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-12-30",
+      "open": 47.82,
+      "close": 46.87,
+      "high": 48.19,
+      "low": 46.81,
+      "volume": 22169,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2025-12-31",
+      "open": 46.77,
+      "close": 46.8,
+      "high": 47.77,
+      "low": 46.26,
+      "volume": 15148,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-01-05",
+      "open": 46.79,
+      "close": 47.44,
+      "high": 47.63,
+      "low": 46.66,
+      "volume": 17425.91,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-01-06",
+      "open": 47.51,
+      "close": 48.01,
+      "high": 48.48,
+      "low": 47.42,
+      "volume": 20133,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-01-07",
+      "open": 47.9,
+      "close": 48.45,
+      "high": 49.02,
+      "low": 47.71,
+      "volume": 23949,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-01-08",
+      "open": 48.29,
+      "close": 48.52,
+      "high": 48.83,
+      "low": 47.8,
+      "volume": 16659.3,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-01-09",
+      "open": 48.46,
+      "close": 48.98,
+      "high": 49.11,
+      "low": 48.26,
+      "volume": 22515.16,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-01-12",
+      "open": 49.06,
+      "close": 48.43,
+      "high": 49.29,
+      "low": 48.1,
+      "volume": 28737.11,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-01-13",
+      "open": 48.63,
+      "close": 47.56,
+      "high": 49.05,
+      "low": 47.13,
+      "volume": 42414.3,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-01-14",
+      "open": 47.8,
+      "close": 47.05,
+      "high": 48.41,
+      "low": 46.5,
+      "volume": 46010.2,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-01-15",
+      "open": 47.05,
+      "close": 47.97,
+      "high": 48.49,
+      "low": 46.8,
+      "volume": 29535.96,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-01-16",
+      "open": 48.8,
+      "close": 48.34,
+      "high": 49.99,
+      "low": 47.82,
+      "volume": 45982.09,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-01-19",
+      "open": 48.1,
+      "close": 50,
+      "high": 50.29,
+      "low": 48.02,
+      "volume": 58549.18,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-01-20",
+      "open": 50.5,
+      "close": 49.25,
+      "high": 50.99,
+      "low": 49,
+      "volume": 53410.24,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-01-21",
+      "open": 49.06,
+      "close": 49.68,
+      "high": 49.86,
+      "low": 48.53,
+      "volume": 32655.64,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-01-22",
+      "open": 49.9,
+      "close": 48.94,
+      "high": 49.98,
+      "low": 48.75,
+      "volume": 30573.87,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-01-23",
+      "open": 49.29,
+      "close": 51.74,
+      "high": 52.41,
+      "low": 49.29,
+      "volume": 65590.21,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-01-26",
+      "open": 52.38,
+      "close": 52,
+      "high": 53.34,
+      "low": 51.38,
+      "volume": 58910.31,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-01-27",
+      "open": 51.79,
+      "close": 51.19,
+      "high": 51.87,
+      "low": 49.51,
+      "volume": 34988.27,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-01-28",
+      "open": 50.99,
+      "close": 52.09,
+      "high": 52.12,
+      "low": 50,
+      "volume": 28791.12,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-01-29",
+      "open": 52.48,
+      "close": 50.72,
+      "high": 52.5,
+      "low": 50.48,
+      "volume": 27076.97,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-01-30",
+      "open": 50.13,
+      "close": 48.61,
+      "high": 50.46,
+      "low": 48.22,
+      "volume": 26340.74,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-02-02",
+      "open": 48.49,
+      "close": 46.85,
+      "high": 49.6,
+      "low": 46.78,
+      "volume": 25188.05,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-02-03",
+      "open": 47.8,
+      "close": 47.26,
+      "high": 47.9,
+      "low": 46.31,
+      "volume": 18307.71,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-02-04",
+      "open": 46.63,
+      "close": 47,
+      "high": 47.54,
+      "low": 46.57,
+      "volume": 15749.91,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-02-05",
+      "open": 46.61,
+      "close": 45.72,
+      "high": 46.73,
+      "low": 45.61,
+      "volume": 15376.22,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-02-06",
+      "open": 45.52,
+      "close": 45.74,
+      "high": 46.2,
+      "low": 45.13,
+      "volume": 11721.21,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-02-09",
+      "open": 46.28,
+      "close": 46.55,
+      "high": 46.66,
+      "low": 46.11,
+      "volume": 11318.21,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-02-10",
+      "open": 46.56,
+      "close": 46.7,
+      "high": 46.96,
+      "low": 46.31,
+      "volume": 10130,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-02-11",
+      "open": 46.63,
+      "close": 46.5,
+      "high": 47.13,
+      "low": 46.39,
+      "volume": 9019.89,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-02-12",
+      "open": 46.31,
+      "close": 47.07,
+      "high": 47.16,
+      "low": 46.16,
+      "volume": 11420,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-02-13",
+      "open": 46.6,
+      "close": 46.04,
+      "high": 46.82,
+      "low": 46,
+      "volume": 14359.73,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-02-24",
+      "open": 46.12,
+      "close": 46.85,
+      "high": 46.98,
+      "low": 46.12,
+      "volume": 11332.42,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-02-25",
+      "open": 46.84,
+      "close": 47.23,
+      "high": 47.39,
+      "low": 46.56,
+      "volume": 12145.86,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-02-26",
+      "open": 47.23,
+      "close": 48.1,
+      "high": 48.19,
+      "low": 47.08,
+      "volume": 20027.34,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-02-27",
+      "open": 48.1,
+      "close": 47.75,
+      "high": 48.1,
+      "low": 47.33,
+      "volume": 12547.06,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-03-02",
+      "open": 47.23,
+      "close": 46.58,
+      "high": 47.69,
+      "low": 46.4,
+      "volume": 16267,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-03-03",
+      "open": 46.85,
+      "close": 46.14,
+      "high": 49.03,
+      "low": 46.01,
+      "volume": 29978.57,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-03-04",
+      "open": 45.53,
+      "close": 45.55,
+      "high": 46.95,
+      "low": 45.35,
+      "volume": 16360,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-03-05",
+      "open": 46.13,
+      "close": 46,
+      "high": 47.4,
+      "low": 45.68,
+      "volume": 16720,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-03-06",
+      "open": 46.05,
+      "close": 47.28,
+      "high": 47.86,
+      "low": 45.67,
+      "volume": 31225.48,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-03-09",
+      "open": 46.7,
+      "close": 47.26,
+      "high": 47.59,
+      "low": 45.13,
+      "volume": 24411.4,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-03-10",
+      "open": 47.55,
+      "close": 47.85,
+      "high": 48.35,
+      "low": 47,
+      "volume": 20030.44,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-03-11",
+      "open": 48.22,
+      "close": 50.13,
+      "high": 50.5,
+      "low": 47.62,
+      "volume": 57094.18,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-03-12",
+      "open": 49.99,
+      "close": 49.5,
+      "high": 50.01,
+      "low": 48.86,
+      "volume": 30766,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-03-13",
+      "open": 49.9,
+      "close": 48.97,
+      "high": 50.29,
+      "low": 48.77,
+      "volume": 31792.31,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-03-16",
+      "open": 48.87,
+      "close": 48.24,
+      "high": 48.96,
+      "low": 47.61,
+      "volume": 18663.47,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-03-17",
+      "open": 47.62,
+      "close": 44.23,
+      "high": 47.62,
+      "low": 44.05,
+      "volume": 41068.21,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-03-18",
+      "open": 44.24,
+      "close": 44.77,
+      "high": 44.86,
+      "low": 43.12,
+      "volume": 21872.99,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-03-19",
+      "open": 44.03,
+      "close": 43.9,
+      "high": 44.77,
+      "low": 43.8,
+      "volume": 12399,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-03-20",
+      "open": 43.8,
+      "close": 45.28,
+      "high": 46.88,
+      "low": 43.8,
+      "volume": 30656,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-03-23",
+      "open": 44.5,
+      "close": 42.3,
+      "high": 45.28,
+      "low": 42.07,
+      "volume": 24382.49,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-03-24",
+      "open": 43.32,
+      "close": 43.4,
+      "high": 43.62,
+      "low": 42.04,
+      "volume": 13168,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-03-25",
+      "open": 43.33,
+      "close": 44.33,
+      "high": 44.48,
+      "low": 43.33,
+      "volume": 12054,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-03-26",
+      "open": 44.32,
+      "close": 43.2,
+      "high": 44.32,
+      "low": 42.87,
+      "volume": 12979.77,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-03-27",
+      "open": 42.8,
+      "close": 43.68,
+      "high": 44.4,
+      "low": 42.51,
+      "volume": 13924.42,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-03-30",
+      "open": 41,
+      "close": 40.17,
+      "high": 41.49,
+      "low": 39.9,
+      "volume": 33106.13,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-03-31",
+      "open": 40.18,
+      "close": 40.41,
+      "high": 40.68,
+      "low": 39.9,
+      "volume": 13532.13,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-04-01",
+      "open": 40.81,
+      "close": 40.45,
+      "high": 41.18,
+      "low": 40.14,
+      "volume": 16309.82,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-04-02",
+      "open": 40.27,
+      "close": 38.39,
+      "high": 40.3,
+      "low": 38.31,
+      "volume": 21060.28,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-04-03",
+      "open": 38.5,
+      "close": 37.05,
+      "high": 38.58,
+      "low": 36.6,
+      "volume": 16605.97,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-04-07",
+      "open": 37.17,
+      "close": 37.06,
+      "high": 37.6,
+      "low": 36.86,
+      "volume": 10967.3,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-04-08",
+      "open": 37.8,
+      "close": 39.08,
+      "high": 39.08,
+      "low": 37.68,
+      "volume": 19297.24,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-04-09",
+      "open": 38.89,
+      "close": 38.72,
+      "high": 39.03,
+      "low": 38.4,
+      "volume": 11494,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-04-10",
+      "open": 39,
+      "close": 39.85,
+      "high": 40.84,
+      "low": 38.99,
+      "volume": 23057.5,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-04-13",
+      "open": 39.7,
+      "close": 39.96,
+      "high": 40.06,
+      "low": 39.35,
+      "volume": 11563.32,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-04-14",
+      "open": 40.58,
+      "close": 40.78,
+      "high": 40.78,
+      "low": 40.01,
+      "volume": 11792.08,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-04-15",
+      "open": 41,
+      "close": 41.25,
+      "high": 41.94,
+      "low": 40.9,
+      "volume": 18588.67,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-04-16",
+      "open": 41.2,
+      "close": 41.58,
+      "high": 41.71,
+      "low": 40.95,
+      "volume": 10931,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-04-17",
+      "open": 41.38,
+      "close": 42,
+      "high": 42.13,
+      "low": 41.25,
+      "volume": 13631,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-04-20",
+      "open": 42.09,
+      "close": 41.93,
+      "high": 42.33,
+      "low": 41.55,
+      "volume": 13028.79,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-04-21",
+      "open": 41.89,
+      "close": 41.56,
+      "high": 41.99,
+      "low": 41.1,
+      "volume": 12904.82,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-04-22",
+      "open": 41.56,
+      "close": 42.05,
+      "high": 42.18,
+      "low": 40.92,
+      "volume": 11853.96,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-04-23",
+      "open": 42.26,
+      "close": 41.02,
+      "high": 42.29,
+      "low": 40.67,
+      "volume": 10950.5,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-04-24",
+      "open": 40.95,
+      "close": 40.3,
+      "high": 40.98,
+      "low": 40.21,
+      "volume": 13327,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-04-27",
+      "open": 39,
+      "close": 39.16,
+      "high": 39.66,
+      "low": 37.2,
+      "volume": 32460.8,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-04-28",
+      "open": 39,
+      "close": 39.24,
+      "high": 40.13,
+      "low": 38.87,
+      "volume": 15291.58,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-04-29",
+      "open": 38.85,
+      "close": 40.05,
+      "high": 40.48,
+      "low": 38.84,
+      "volume": 13377.26,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-04-30",
+      "open": 40.08,
+      "close": 39.49,
+      "high": 40.08,
+      "low": 39.11,
+      "volume": 9949.07,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-05-06",
+      "open": 39.81,
+      "close": 41,
+      "high": 41.27,
+      "low": 39.7,
+      "volume": 24403.07,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-05-07",
+      "open": 41,
+      "close": 40.59,
+      "high": 41.24,
+      "low": 40.48,
+      "volume": 13208.5,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-05-08",
+      "open": 40.56,
+      "close": 40.28,
+      "high": 40.57,
+      "low": 39.67,
+      "volume": 16686.09,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-05-11",
+      "open": 40.28,
+      "close": 39.38,
+      "high": 40.47,
+      "low": 39.2,
+      "volume": 20832.09,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-05-12",
+      "open": 39.38,
+      "close": 38.76,
+      "high": 39.42,
+      "low": 38.62,
+      "volume": 14709.59,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-05-13",
+      "open": 38.73,
+      "close": 39.63,
+      "high": 40.55,
+      "low": 38.41,
+      "volume": 16706.09,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-05-14",
+      "open": 39.99,
+      "close": 38.28,
+      "high": 40.15,
+      "low": 38.22,
+      "volume": 14720,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-05-15",
+      "open": 38.13,
+      "close": 38.47,
+      "high": 39.38,
+      "low": 37.53,
+      "volume": 15783.8,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-05-18",
+      "open": 38.23,
+      "close": 39.21,
+      "high": 39.35,
+      "low": 37.7,
+      "volume": 14539.9,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-05-19",
+      "open": 39.21,
+      "close": 40.58,
+      "high": 40.75,
+      "low": 38.75,
+      "volume": 21324,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-05-20",
+      "open": 40.8,
+      "close": 40.74,
+      "high": 41.78,
+      "low": 39.93,
+      "volume": 17906.17,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-05-21",
+      "open": 40.74,
+      "close": 38.74,
+      "high": 40.98,
+      "low": 38.62,
+      "volume": 16034,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-05-22",
+      "open": 38.87,
+      "close": 39.89,
+      "high": 40.23,
+      "low": 38.51,
+      "volume": 13244.05,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-05-25",
+      "open": 40,
+      "close": 39.37,
+      "high": 40.5,
+      "low": 39.03,
+      "volume": 14572.44,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-05-26",
+      "open": 39.37,
+      "close": 39.27,
+      "high": 40.68,
+      "low": 38.25,
+      "volume": 18101.26,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-05-27",
+      "open": 39.23,
+      "close": 38.79,
+      "high": 39.92,
+      "low": 38.6,
+      "volume": 17650.36,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-05-28",
+      "open": 38.5,
+      "close": 38.9,
+      "high": 39.05,
+      "low": 37.92,
+      "volume": 12520,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-05-29",
+      "open": 40.48,
+      "close": 39.53,
+      "high": 42.3,
+      "low": 38.79,
+      "volume": 35087.85,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-06-01",
+      "open": 38.85,
+      "close": 39.01,
+      "high": 40.58,
+      "low": 38.59,
+      "volume": 25975.83,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-06-02",
+      "open": 39.1,
+      "close": 38.37,
+      "high": 39.92,
+      "low": 37.5,
+      "volume": 22615,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-06-03",
+      "open": 38.41,
+      "close": 37.55,
+      "high": 38.43,
+      "low": 37.1,
+      "volume": 17520.38,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-06-04",
+      "open": 37.22,
+      "close": 36.6,
+      "high": 37.4,
+      "low": 36.25,
+      "volume": 10775,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-06-05",
+      "open": 36.59,
+      "close": 36.85,
+      "high": 38.37,
+      "low": 35.43,
+      "volume": 17725.22,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-06-08",
+      "open": 36.03,
+      "close": 34.79,
+      "high": 36.26,
+      "low": 34.27,
+      "volume": 15943,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-06-09",
+      "open": 34.94,
+      "close": 35.07,
+      "high": 35.15,
+      "low": 34.38,
+      "volume": 8888.57,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-06-10",
+      "open": 35.31,
+      "close": 33.61,
+      "high": 35.31,
+      "low": 33,
+      "volume": 14708,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-06-11",
+      "open": 33.31,
+      "close": 33.24,
+      "high": 33.58,
+      "low": 32.91,
+      "volume": 8268,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-06-12",
+      "open": 33.5,
+      "close": 34.1,
+      "high": 34.69,
+      "low": 33.5,
+      "volume": 13824,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-06-15",
+      "open": 35.5,
+      "close": 36.01,
+      "high": 36.27,
+      "low": 34.31,
+      "volume": 18682.45,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-06-16",
+      "open": 36.13,
+      "close": 37.66,
+      "high": 37.87,
+      "low": 35.28,
+      "volume": 20533,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-06-17",
+      "open": 37.59,
+      "close": 37.87,
+      "high": 38.16,
+      "low": 37,
+      "volume": 13034.23,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-06-18",
+      "open": 38.18,
+      "close": 37.09,
+      "high": 38.43,
+      "low": 36.82,
+      "volume": 11733.73,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-06-22",
+      "open": 36.85,
+      "close": 37.52,
+      "high": 37.74,
+      "low": 35.9,
+      "volume": 13727,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-06-23",
+      "open": 37.72,
+      "close": 37.21,
+      "high": 37.72,
+      "low": 36.81,
+      "volume": 10385.75,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-06-24",
+      "open": 37.22,
+      "close": 36.84,
+      "high": 37.32,
+      "low": 36.08,
+      "volume": 9867.98,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-06-25",
+      "open": 36.35,
+      "close": 35.42,
+      "high": 36.84,
+      "low": 35.18,
+      "volume": 10641,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-06-26",
+      "open": 35.42,
+      "close": 35.07,
+      "high": 36.18,
+      "low": 34.71,
+      "volume": 10295,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-06-29",
+      "open": 34.71,
+      "close": 33.99,
+      "high": 34.92,
+      "low": 33.28,
+      "volume": 10728.85,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-06-30",
+      "open": 33.63,
+      "close": 33.98,
+      "high": 34.13,
+      "low": 33.22,
+      "volume": 11669.59,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-07-01",
+      "open": 34.21,
+      "close": 33.54,
+      "high": 34.21,
+      "low": 32.65,
+      "volume": 16448,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-07-02",
+      "open": 33.33,
+      "close": 34.12,
+      "high": 34.99,
+      "low": 32.96,
+      "volume": 14595,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-07-03",
+      "open": 34.26,
+      "close": 34.38,
+      "high": 35.01,
+      "low": 34.05,
+      "volume": 11274,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-07-06",
+      "open": 34.43,
+      "close": 33.57,
+      "high": 34.99,
+      "low": 33.5,
+      "volume": 8863.59,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-07-07",
+      "open": 33.34,
+      "close": 32.61,
+      "high": 34,
+      "low": 32.59,
+      "volume": 9001,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-07-08",
+      "open": 32.88,
+      "close": 31.25,
+      "high": 32.88,
+      "low": 31.15,
+      "volume": 9661,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-07-09",
+      "open": 31,
+      "close": 33.15,
+      "high": 33.15,
+      "low": 30.69,
+      "volume": 16423,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-07-10",
+      "open": 33.21,
+      "close": 33.32,
+      "high": 33.79,
+      "low": 32.82,
+      "volume": 10625,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-07-13",
+      "open": 33.08,
+      "close": 31.78,
+      "high": 33.66,
+      "low": 31.6,
+      "volume": 7575,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-07-14",
+      "open": 31.6,
+      "close": 32.39,
+      "high": 32.5,
+      "low": 31.17,
+      "volume": 5637.38,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-07-15",
+      "open": 33,
+      "close": 33.1,
+      "high": 33.3,
+      "low": 32.27,
+      "volume": 6905,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-07-16",
+      "open": 33.1,
+      "close": 33.1,
+      "high": 34.66,
+      "low": 32.58,
+      "volume": 11646.67,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-07-17",
+      "open": 33.07,
+      "close": 32.02,
+      "high": 33.3,
+      "low": 31.6,
+      "volume": 9163.49,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-07-20",
+      "open": 32.15,
+      "close": 30.87,
+      "high": 32.58,
+      "low": 30.36,
+      "volume": 10600.42,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-07-21",
+      "open": 30.65,
+      "close": 30.82,
+      "high": 31,
+      "low": 29.76,
+      "volume": 11158,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-07-22",
+      "open": 30.76,
+      "close": 29.93,
+      "high": 30.81,
+      "low": 29.78,
+      "volume": 7321,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-07-23",
+      "open": 29.79,
+      "close": 30.93,
+      "high": 31.03,
+      "low": 29.6,
+      "volume": 8044,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-07-24",
+      "open": 30.8,
+      "close": 30.02,
+      "high": 30.92,
+      "low": 30.01,
+      "volume": 5751.27,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-07-27",
+      "open": 30,
+      "close": 30.22,
+      "high": 30.72,
+      "low": 29.31,
+      "volume": 5935.35,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-07-28",
+      "open": 30.23,
+      "close": 29.87,
+      "high": 30.39,
+      "low": 29.65,
+      "volume": 7016.62,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-07-29",
+      "open": 29.88,
+      "close": 30.65,
+      "high": 30.7,
+      "low": 29.51,
+      "volume": 8390.41,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-07-30",
+      "open": 30.37,
+      "close": 30.66,
+      "high": 31.57,
+      "low": 30.36,
+      "volume": 6842,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-07-31",
+      "open": 31,
+      "close": 31.68,
+      "high": 31.84,
+      "low": 30.9,
+      "volume": 8357.08,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-08-03",
+      "open": 31.5,
+      "close": 32.36,
+      "high": 32.4,
+      "low": 31.5,
+      "volume": 6160,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-08-04",
+      "open": 32.41,
+      "close": 32.07,
+      "high": 32.77,
+      "low": 32.03,
+      "volume": 8540.34,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-08-05",
+      "open": 32.06,
+      "close": 32.21,
+      "high": 32.48,
+      "low": 32,
+      "volume": 6416.11,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-08-06",
+      "open": 32.22,
+      "close": 31.91,
+      "high": 33.05,
+      "low": 31.62,
+      "volume": 12109.49,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-08-07",
+      "open": 31.91,
+      "close": 31.75,
+      "high": 31.95,
+      "low": 31.21,
+      "volume": 7689,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-08-10",
+      "open": 31.75,
+      "close": 32.53,
+      "high": 32.72,
+      "low": 31.57,
+      "volume": 8501,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-08-11",
+      "open": 32.53,
+      "close": 32.3,
+      "high": 32.53,
+      "low": 31.97,
+      "volume": 5734,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-08-12",
+      "open": 32.3,
+      "close": 32.75,
+      "high": 32.98,
+      "low": 32.21,
+      "volume": 5396.5,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-08-13",
+      "open": 33.08,
+      "close": 32.48,
+      "high": 33.75,
+      "low": 32.43,
+      "volume": 11191,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-08-14",
+      "open": 32.4,
+      "close": 33.38,
+      "high": 34,
+      "low": 32.28,
+      "volume": 16775.4,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-08-17",
+      "open": 32.76,
+      "close": 31.27,
+      "high": 33.14,
+      "low": 30.59,
+      "volume": 29713.87,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-08-18",
+      "open": 30.95,
+      "close": 31.47,
+      "high": 31.55,
+      "low": 30.81,
+      "volume": 14205.43,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-08-19",
+      "open": 31.47,
+      "close": 30.35,
+      "high": 31.47,
+      "low": 30.17,
+      "volume": 13466.5,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-08-20",
+      "open": 30.35,
+      "close": 30.87,
+      "high": 30.95,
+      "low": 30.24,
+      "volume": 7196,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-08-21",
+      "open": 30.68,
+      "close": 31.06,
+      "high": 31.2,
+      "low": 30.2,
+      "volume": 7328.23,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-08-24",
+      "open": 31.02,
+      "close": 31.89,
+      "high": 32.18,
+      "low": 30.8,
+      "volume": 14838,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-08-25",
+      "open": 31.89,
+      "close": 31.91,
+      "high": 32.15,
+      "low": 31.35,
+      "volume": 8752,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-08-26",
+      "open": 32.07,
+      "close": 31.92,
+      "high": 32.1,
+      "low": 31.38,
+      "volume": 6287,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-08-27",
+      "open": 31.75,
+      "close": 31.81,
+      "high": 31.97,
+      "low": 31.52,
+      "volume": 6230,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-08-28",
+      "open": 32.45,
+      "close": 31.75,
+      "high": 32.57,
+      "low": 31.62,
+      "volume": 7381,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-08-31",
+      "open": 32.44,
+      "close": 32.11,
+      "high": 32.56,
+      "low": 31.8,
+      "volume": 8747.5,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-09-01",
+      "open": 32.56,
+      "close": 32.7,
+      "high": 33.28,
+      "low": 32,
+      "volume": 9538,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-09-02",
+      "open": 32.51,
+      "close": 32.2,
+      "high": 33.2,
+      "low": 31.88,
+      "volume": 9259,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-09-03",
+      "open": 32.35,
+      "close": 32.45,
+      "high": 32.72,
+      "low": 31.88,
+      "volume": 6991.87,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-09-04",
+      "open": 32.69,
+      "close": 31.99,
+      "high": 33.72,
+      "low": 31.78,
+      "volume": 10104.15,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-09-07",
+      "open": 32.01,
+      "close": 32.75,
+      "high": 33.05,
+      "low": 31.83,
+      "volume": 9722.23,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-09-08",
+      "open": 32.78,
+      "close": 33.27,
+      "high": 33.3,
+      "low": 32.6,
+      "volume": 8072.23,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-09-09",
+      "open": 33.26,
+      "close": 33.23,
+      "high": 34.07,
+      "low": 33.03,
+      "volume": 12074.32,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-09-10",
+      "open": 33.01,
+      "close": 32.23,
+      "high": 33.15,
+      "low": 32.2,
+      "volume": 8279,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-09-11",
+      "open": 32.19,
+      "close": 31.08,
+      "high": 32.19,
+      "low": 30.87,
+      "volume": 7352,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-09-14",
+      "open": 31.02,
+      "close": 31.1,
+      "high": 31.73,
+      "low": 30.82,
+      "volume": 3762.75,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-09-15",
+      "open": 31.07,
+      "close": 30.55,
+      "high": 31.31,
+      "low": 30.43,
+      "volume": 5656,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-09-16",
+      "open": 30.55,
+      "close": 31.56,
+      "high": 31.95,
+      "low": 30.45,
+      "volume": 9637.48,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-09-17",
+      "open": 31.25,
+      "close": 31.29,
+      "high": 31.55,
+      "low": 30.96,
+      "volume": 4615,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-09-18",
+      "open": 31.42,
+      "close": 31.64,
+      "high": 31.85,
+      "low": 31.39,
+      "volume": 5621.49,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-09-21",
+      "open": 31.61,
+      "close": 32.03,
+      "high": 32.23,
+      "low": 31.61,
+      "volume": 5204,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-09-22",
+      "open": 32.24,
+      "close": 31.95,
+      "high": 32.29,
+      "low": 31.75,
+      "volume": 5766,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-09-23",
+      "open": 32,
+      "close": 31.8,
+      "high": 32.17,
+      "low": 31.51,
+      "volume": 3406.75,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-09-24",
+      "open": 31.72,
+      "close": 31.79,
+      "high": 32.33,
+      "low": 31.49,
+      "volume": 4317,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-09-28",
+      "open": 32.08,
+      "close": 32.96,
+      "high": 33.66,
+      "low": 31.69,
+      "volume": 21114.76,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-09-29",
+      "open": 32.99,
+      "close": 32.9,
+      "high": 33.1,
+      "low": 32.39,
+      "volume": 10522.96,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-09-30",
+      "open": 33.2,
+      "close": 32.9,
+      "high": 33.66,
+      "low": 32.71,
+      "volume": 8309,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-10-08",
+      "open": 32.74,
+      "close": 33.08,
+      "high": 33.93,
+      "low": 32.69,
+      "volume": 10979,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-10-09",
+      "open": 32.9,
+      "close": 32.16,
+      "high": 33.06,
+      "low": 31.62,
+      "volume": 7688.87,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-10-12",
+      "open": 32.13,
+      "close": 32.1,
+      "high": 32.79,
+      "low": 31.89,
+      "volume": 7534,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-10-13",
+      "open": 31.99,
+      "close": 31.5,
+      "high": 31.99,
+      "low": 30.6,
+      "volume": 9841,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-10-14",
+      "open": 31.48,
+      "close": 31.04,
+      "high": 31.55,
+      "low": 30.91,
+      "volume": 5597,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-10-15",
+      "open": 30.87,
+      "close": 29.99,
+      "high": 30.87,
+      "low": 29.83,
+      "volume": 6593.97,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-10-16",
+      "open": 30.28,
+      "close": 30.25,
+      "high": 30.6,
+      "low": 29.88,
+      "volume": 5800.99,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-10-19",
+      "open": 30.23,
+      "close": 30.78,
+      "high": 30.84,
+      "low": 29.82,
+      "volume": 5259,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-10-20",
+      "open": 31.19,
+      "close": 31.86,
+      "high": 31.9,
+      "low": 30.5,
+      "volume": 6098,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-10-21",
+      "open": 32.5,
+      "close": 32.09,
+      "high": 32.58,
+      "low": 31.69,
+      "volume": 9013,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-10-22",
+      "open": 32.28,
+      "close": 32.87,
+      "high": 33.48,
+      "low": 31.86,
+      "volume": 15743,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-10-23",
+      "open": 32.55,
+      "close": 33.09,
+      "high": 33.18,
+      "low": 31.33,
+      "volume": 12663,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-10-26",
+      "open": 32.6,
+      "close": 33.1,
+      "high": 33.9,
+      "low": 32.6,
+      "volume": 11985,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-10-27",
+      "open": 33.01,
+      "close": 32.01,
+      "high": 33.35,
+      "low": 31.92,
+      "volume": 6776.78,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-10-28",
+      "open": 31.95,
+      "close": 32.46,
+      "high": 32.86,
+      "low": 31.95,
+      "volume": 6513.5,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-10-29",
+      "open": 32.33,
+      "close": 31.4,
+      "high": 32.33,
+      "low": 31.25,
+      "volume": 7570.89,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-10-30",
+      "open": 31.22,
+      "close": 30.06,
+      "high": 31.56,
+      "low": 30.05,
+      "volume": 8470.16,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-11-02",
+      "open": 30.23,
+      "close": 30.89,
+      "high": 30.92,
+      "low": 29.59,
+      "volume": 13151.34,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-11-03",
+      "open": 31.33,
+      "close": 31.06,
+      "high": 31.77,
+      "low": 30.85,
+      "volume": 10105,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-11-04",
+      "open": 30.9,
+      "close": 31.5,
+      "high": 31.67,
+      "low": 30.63,
+      "volume": 7463.84,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-11-05",
+      "open": 31.64,
+      "close": 32.42,
+      "high": 32.65,
+      "low": 31.31,
+      "volume": 8836.94,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-11-06",
+      "open": 31.86,
+      "close": 32.4,
+      "high": 32.7,
+      "low": 31.67,
+      "volume": 7733,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-11-09",
+      "open": 32.86,
+      "close": 31.37,
+      "high": 32.91,
+      "low": 31.34,
+      "volume": 8775.1,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-11-10",
+      "open": 31.8,
+      "close": 31.5,
+      "high": 31.91,
+      "low": 31.11,
+      "volume": 6850,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-11-11",
+      "open": 31.53,
+      "close": 31.96,
+      "high": 31.98,
+      "low": 31.41,
+      "volume": 5860,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-11-12",
+      "open": 31.89,
+      "close": 31.21,
+      "high": 32.62,
+      "low": 31.07,
+      "volume": 7942,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-11-13",
+      "open": 31.14,
+      "close": 30.42,
+      "high": 31.37,
+      "low": 30.21,
+      "volume": 8332,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-11-16",
+      "open": 30.42,
+      "close": 30.42,
+      "high": 30.98,
+      "low": 30.03,
+      "volume": 8733,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-11-17",
+      "open": 30.4,
+      "close": 30.02,
+      "high": 30.54,
+      "low": 29.78,
+      "volume": 9398,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-11-18",
+      "open": 29.95,
+      "close": 28.41,
+      "high": 30.18,
+      "low": 28.16,
+      "volume": 14073.35,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-11-19",
+      "open": 28.21,
+      "close": 27.44,
+      "high": 28.44,
+      "low": 27.2,
+      "volume": 12407,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-11-20",
+      "open": 27.01,
+      "close": 26.12,
+      "high": 27.17,
+      "low": 25.9,
+      "volume": 9166.31,
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    },
+    {
+      "date": "2026-11-23",
+      "open": 25.87,
+      "close": 25.63,
+      "high": 26,
+      "low": 25.23,
+      "volume": 2638,
+      "amount": 6770000,
+      "isFinal": false,
+      "observedAt": "2026-11-23T02:15:38.000Z",
+      "source": "新浪不复权日线",
+      "adjustment": "none"
+    }
+  ],
+  "finalClose": [],
+  "fullFetchedAt": "2026-11-23T02:24:44.317Z",
+  "updatedAt": "2026-11-23T02:24:44.317Z"
+}

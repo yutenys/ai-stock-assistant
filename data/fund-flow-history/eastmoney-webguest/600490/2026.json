@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "provider": "eastmoney-webguest",
+  "code": "600490",
+  "year": "2026",
+  "records": [
+    {
+      "code": "600490",
+      "tradeDate": "2026-12-23",
+      "provider": "eastmoney-webguest",
+      "definitionId": "eastmoney-main-order-day-v1",
+      "schemaVersion": 1,
+      "mainNetAmount": 1112677,
+      "largeNetAmount": null,
+      "extraLargeNetAmount": null,
+      "mainNetPct": 0.83,
+      "turnoverAmount": null,
+      "amountUnit": "CNY",
+      "ratioUnit": "percent",
+      "phase": "final-unverified",
+      "sourceObservedAt": null,
+      "fetchedAt": "2026-12-23T07:37:11.457Z",
+      "firstObservedAt": "2026-12-23T07:37:11.457Z",
+      "origin": "historical-api",
+      "evidenceLocator": "eastmoney-webguest:600490:2026-12-23",
+      "revision": 1,
+      "qualityFlags": [
+        "provider-history-record"
+      ],
+      "evidenceHash": "ff1b67b28cd49297ee06ec6abd34bab455496dec3b535d0401d8a223b5857626"
+    },
+    {
+      "code": "600490",
+      "tradeDate": "2026-12-24",
+      "provider": "eastmoney-webguest",
+      "definitionId": "eastmoney-main-order-day-v1",
+      "schemaVersion": 1,
+      "mainNetAmount": 7540516,
+      "largeNetAmount": null,
+      "extraLargeNetAmount": null,
+      "mainNetPct": 6.97,
+      "turnoverAmount": null,
+      "amountUnit": "CNY",
+      "ratioUnit": "percent",
+      "phase": "final-unverified",
+      "sourceObservedAt": null,
+      "fetchedAt": "2026-12-24T07:25:14.254Z",
+      "firstObservedAt": "2026-12-24T07:25:14.254Z",
+      "origin": "historical-api",
+      "evidenceLocator": "eastmoney-webguest:600490:2026-12-24",
+      "revision": 1,
+      "qualityFlags": [
+        "provider-history-record"
+      ],
+      "evidenceHash": "d7ecdbe96adda6c008d2f73291d641ae518d5eb6102e33544133808f3af8fb9c"
+    }
+  ],
+  "updatedAt": "2026-12-24T07:25:14.264Z"
+}

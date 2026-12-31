@@ -1,0 +1,42 @@
+{
+  "version": "close-quality-20261104-shadow-v6",
+  "frozenAt": "2026-11-04T08:29:13.515Z",
+  "firstTradeDate": "2026-11-05",
+  "modelVersion": "2026-09-30-strategy-platform-v26",
+  "shadowOnly": true,
+  "promotionAllowed": false,
+  "validation": {
+    "minimumNewTradingDays": 20,
+    "minimumMatureEpisodesPerRoute": 30
+  },
+  "experiments": [
+    {
+      "id": "Q1",
+      "change": "B组可行首次回踩且业务主题已确认"
+    },
+    {
+      "id": "Q2",
+      "change": "风险释放隔夜重置及连续广度与板块衰减联合降级"
+    },
+    {
+      "id": "Q3",
+      "change": "新入场与原持仓退出分离"
+    },
+    {
+      "id": "S1",
+      "change": "Q1基础上验证现价未超过冻结最高入场价"
+    },
+    {
+      "id": "S2",
+      "change": "同口径多日板块资金方向确认"
+    },
+    {
+      "id": "S3",
+      "change": "独立否决当日已确认板块资金回撤"
+    },
+    {
+      "id": "S4",
+      "change": "B组支撑距离、冲高回落与负资金背离过滤"
+    }
+  ]
+}

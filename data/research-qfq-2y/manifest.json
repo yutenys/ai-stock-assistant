@@ -1,0 +1,20 @@
+{
+  "createdAt": "2026-12-31T07:31:10.631Z",
+  "elapsedSec": 69,
+  "totalCodes": 5931,
+  "savedStocks": 5561,
+  "full2yStocks": 5407,
+  "totalBars": 3286985,
+  "minDate": "1994-09-09",
+  "maxDate": "2026-12-31",
+  "failedCount": 718,
+  "emFallbackCount": 0,
+  "barSchema": [
+    "date",
+    "open",
+    "close",
+    "high",
+    "low",
+    "volume_lots"
+  ]
+}

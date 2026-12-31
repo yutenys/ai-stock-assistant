@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "provider": "eastmoney-webguest",
+  "code": "301699",
+  "year": "2026",
+  "records": [
+    {
+      "code": "301699",
+      "tradeDate": "2026-11-11",
+      "provider": "eastmoney-webguest",
+      "definitionId": "eastmoney-main-order-day-v1",
+      "schemaVersion": 1,
+      "mainNetAmount": -45450426,
+      "largeNetAmount": null,
+      "extraLargeNetAmount": null,
+      "mainNetPct": -8.45,
+      "turnoverAmount": null,
+      "amountUnit": "CNY",
+      "ratioUnit": "percent",
+      "phase": "final-unverified",
+      "sourceObservedAt": null,
+      "fetchedAt": "2026-11-11T08:47:56.771Z",
+      "firstObservedAt": "2026-11-11T08:47:56.771Z",
+      "origin": "historical-api",
+      "evidenceLocator": "eastmoney-webguest:301699:2026-11-11",
+      "revision": 1,
+      "qualityFlags": [
+        "provider-history-record"
+      ],
+      "evidenceHash": "778268f92c5ac63ed293e602aaf2c61348e567266efa1b39e20e5b3163cb24a1"
+    }
+  ],
+  "updatedAt": "2026-11-11T08:47:56.772Z"
+}

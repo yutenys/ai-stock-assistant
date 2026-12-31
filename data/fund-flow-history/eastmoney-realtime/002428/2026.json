@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "provider": "eastmoney-realtime",
+  "code": "002428",
+  "year": "2026",
+  "records": [
+    {
+      "code": "002428",
+      "tradeDate": "2026-11-11",
+      "provider": "eastmoney-realtime",
+      "definitionId": "eastmoney-main-order-realtime-v1",
+      "schemaVersion": 1,
+      "mainNetAmount": 701426800,
+      "largeNetAmount": null,
+      "extraLargeNetAmount": null,
+      "mainNetPct": 11,
+      "turnoverAmount": null,
+      "amountUnit": "CNY",
+      "ratioUnit": "percent",
+      "phase": "close-observed",
+      "sourceObservedAt": "2026-11-11T08:48:21.000Z",
+      "fetchedAt": "2026-11-11T08:48:21.000Z",
+      "firstObservedAt": "2026-11-11T08:48:21.000Z",
+      "origin": "closing-snapshot",
+      "evidenceLocator": "eastmoney-realtime:002428:2026-11-11:closed",
+      "revision": 1,
+      "qualityFlags": [],
+      "evidenceHash": "45aa3c9a3d7ffa8bb4182f18327bb8573adce0ab6db81c01746ffc51bba45daa"
+    }
+  ],
+  "updatedAt": "2026-11-11T08:48:21.001Z"
+}
